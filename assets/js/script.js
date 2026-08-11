@@ -20,7 +20,7 @@ if (hero) {
         <h1 class="hero__titulo"><a href="/" style="color:inherit;text-decoration:none;">Giovani Sella</a></h1>
         <p class="hero__bio">
           Jornalista em formação pela UFPR, estagiário no Jornal Plural.
-          Aqui escrevo de vez em quando sobre o que vejo, produzo e penso. Além disso, fotografo e produzo audiovisual
+          Pesquiso sobre finançamento do jornalismo nativo-digital independente, sou fotógrafo, jornalista de dados, produzo audiovisual
           pela <a href="https://pererecriativa.com.br" target="_blank" rel="noopener">Pererê Criativa</a>.
         </p>
         <nav class="hero__acoes" aria-label="Navegação rápida">
@@ -43,7 +43,7 @@ if (footer) {
         <li><a href="https://github.com/Giovani-Sella" target="_blank" rel="noopener">GitHub</a></li>
         <li><a href="https://substack.com/@giovanisella" target="_blank" rel="noopener">Substack</a></li>
       </ul>
-      <p class="footer__copy">© 2026 Giovani Sella · Curitiba, PR</p>
+      <p class="footer__copy">© 2026 Giovani Sella</p>
     </div>
   `;
 }
@@ -184,7 +184,8 @@ if (lista) {
 
       const filtrosEl = document.querySelector('.posts-filtros');
       if (filtrosEl) {
-        const todasTags = [...new Set(items.flatMap(p => p.tags || []))].sort();
+        const TAGS_OCULTAS = ['Jornal Plural'];
+        const todasTags = [...new Set(items.flatMap(p => p.tags || []))].filter(t => !TAGS_OCULTAS.includes(t)).sort();
         if (todasTags.length > 0) {
           filtrosEl.innerHTML = `<button class="filtro-btn ativo" data-tag="todos">Todos</button>`
             + todasTags.map(t => `<button class="filtro-btn" data-tag="${t}">${t}</button>`).join('');
