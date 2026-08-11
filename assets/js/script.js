@@ -145,14 +145,29 @@ function formatarData(iso) {
 }
 
 function renderPost(p) {
-  return `<a class="post-item" href="${p.url}">
+  const tags = (p.tags || []).join(',');
+  const extAttr = p.externo ? ' target="_blank" rel="noopener"' : '';
+  const thumb = p.imagem ? `<img class="post-item__thumb" src="${p.imagem}" alt="" loading="lazy">` : '';
+  return `<a class="post-item${p.imagem ? ' post-item--com-thumb' : ''}" href="${p.url}"${extAttr} data-tags="${tags}">
     <time class="post-item__data" datetime="${p.data}">${formatarData(p.data)}</time>
     <div>
       <span class="post-item__cat">${p.categoria}</span>
       <h3 class="post-item__titulo">${p.titulo}</h3>
       <p class="post-item__desc">${p.descricao}</p>
     </div>
+    ${thumb}
   </a>`;
+}
+
+function carregarThumbsOG(lista) {
+  lista.querySelectorAll('img.post-item__thumb').forEach(img => {
+    if (img.complete && img.naturalWidth) {
+      img.classList.add('carregada');
+    } else {
+      img.onload = () => img.classList.add('carregada');
+      img.onerror = () => img.closest('.post-item')?.classList.remove('post-item--com-thumb');
+    }
+  });
 }
 
 const lista = document.querySelector('.posts-lista[data-posts]');
@@ -165,6 +180,27 @@ if (lista) {
       const filtrados = somenteExclusivo ? posts.filter(p => p.exclusivo) : posts;
       const items = limite === 'all' ? filtrados : filtrados.slice(0, Number(limite));
       lista.innerHTML = items.map(renderPost).join('');
+      carregarThumbsOG(lista);
+
+      const filtrosEl = document.querySelector('.posts-filtros');
+      if (filtrosEl) {
+        const todasTags = [...new Set(items.flatMap(p => p.tags || []))].sort();
+        if (todasTags.length > 0) {
+          filtrosEl.innerHTML = `<button class="filtro-btn ativo" data-tag="todos">Todos</button>`
+            + todasTags.map(t => `<button class="filtro-btn" data-tag="${t}">${t}</button>`).join('');
+          filtrosEl.querySelectorAll('.filtro-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              filtrosEl.querySelectorAll('.filtro-btn').forEach(b => b.classList.remove('ativo'));
+              btn.classList.add('ativo');
+              const tag = btn.dataset.tag;
+              lista.querySelectorAll('.post-item').forEach(item => {
+                const itemTags = item.dataset.tags ? item.dataset.tags.split(',') : [];
+                item.style.display = tag === 'todos' || itemTags.includes(tag) ? '' : 'none';
+              });
+            });
+          });
+        }
+      }
     })
     .catch(() => {
       lista.innerHTML = '<p>Erro ao carregar posts.</p>';

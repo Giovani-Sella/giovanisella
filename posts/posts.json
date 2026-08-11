@@ -1,8 +1,21 @@
 [
   {
+    "titulo": "Famílias despejadas ocupam outro prédio no centro de Curitiba",
+    "descricao": "Publicado originalmente no Jornal Plural.",
+    "categoria": "Reportagem",
+    "tags": ["Curitiba", "Habitação"],
+    "externo": true,
+    "exclusivo": false,
+    "data": "2026-07-07",
+    "url": "https://www.plural.jor.br/curitiba/familias-despejadas-ocupam-outro-predio-no-centro-de-curitiba/",
+    "imagem": "https://www.plural.jor.br/content/images/2026/07/3932340195387389840_3932339424107992492.jpg.webp"
+  },
+  {
     "titulo": "O que é isso?",
     "descricao": "Esse é um experimento. Esse experimento é um site, também um blog, também uma newsletter.",
     "categoria": "Experimento",
+    "tags": ["Blog"],
+    "externo": false,
     "exclusivo": true,
     "data": "2026-06-24",
     "url": "/posts/001-o-que-e-isso.html"
@@ -11,16 +24,66 @@
     "titulo": "Tristes tardes de domingo",
     "descricao": "Documentário vencedor do 17º Prêmio Fernando Pacheco Jordão sobre o genocídio juvenil periférico em Curitiba e região metropolitana.",
     "categoria": "Documentário",
+    "tags": ["Audiovisual", "Direitos humanos"],
+    "externo": false,
     "exclusivo": true,
     "data": "2026-06-24",
-    "url": "/posts/003-tristes-tardes-de-domingo.html"
+    "url": "/posts/003-tristes-tardes-de-domingo.html",
+    "imagem": "https://i.ytimg.com/vi/F4oJor5wMYM/maxresdefault.jpg"
+  },
+  {
+    "titulo": "Magistrados do TJPR receberam 129 pagamentos acima de R$ 200 mil",
+    "descricao": "Publicado originalmente no Jornal Plural.",
+    "categoria": "Reportagem",
+    "tags": ["Poder", "Justiça"],
+    "externo": true,
+    "exclusivo": false,
+    "data": "2026-05-14",
+    "url": "https://www.plural.jor.br/poder/tjpr-receberam-129-pagamentos-acima-de-200mil/",
+    "imagem": "https://bxfwwabvonndwjsunosh.supabase.co/storage/v1/object/public/post-images/9d7cf88c-486e-47ca-8da1-980afce69a4d/0.37251499893149453.jpg"
+  },
+  {
+    "titulo": "TJPR intima governo sobre o CEDICA",
+    "descricao": "Publicado originalmente no Jornal Plural.",
+    "categoria": "Reportagem",
+    "tags": ["Poder", "Infância"],
+    "externo": true,
+    "exclusivo": false,
+    "data": "2026-04-18",
+    "url": "https://www.plural.jor.br/poder/tjpr-intima-gov-cedica-2/",
+    "imagem": "https://bxfwwabvonndwjsunosh.supabase.co/storage/v1/object/public/post-images/9d7cf88c-486e-47ca-8da1-980afce69a4d/0.8407586044647926.jpg"
+  },
+  {
+    "titulo": "Suspensão da eleição do CEDCA será decidida na quarta",
+    "descricao": "Publicado originalmente no Jornal Plural.",
+    "categoria": "Reportagem",
+    "tags": ["Poder", "Infância"],
+    "externo": true,
+    "exclusivo": false,
+    "data": "2026-02-26",
+    "url": "https://www.plural.jor.br/poder/suspensao-eleicao-cedca-sera-decidida-quarta/",
+    "imagem": "https://bxfwwabvonndwjsunosh.supabase.co/storage/v1/object/public/post-images/9d7cf88c-486e-47ca-8da1-980afce69a4d/0.7073911338815724.png"
+  },
+  {
+    "titulo": "'Sem isso não seriam ouvidos': povos originários bloqueiam a entrada da COP30",
+    "descricao": "Publicado originalmente no Jornal Plural.",
+    "categoria": "Reportagem",
+    "tags": ["Meio Ambiente", "Direitos humanos"],
+    "externo": true,
+    "exclusivo": false,
+    "data": "2025-11-14",
+    "url": "https://www.plural.jor.br/sem-isso-nao-seriam-ouvidos-povos-originarios-bloqueiam-a-entrada-da-cop30/",
+    "imagem": "https://www.plural.jor.br/content/images/size/w1200/2025/11/WhatsApp-Image-2025-11-14-at-10.56.13-1-.jpeg"
   },
   {
     "titulo": "Nasce a Rosa do Povo, a escola de samba da comunidade de Curitiba",
     "descricao": "Texto publicado originalmente no site do Plural",
     "categoria": "Reportagem",
+    "tags": ["Cultura", "Curitiba"],
+    "externo": true,
     "exclusivo": false,
     "data": "2025-02-15",
-    "url": "/posts/002-rosa-do-povo.html"
+    "url": "https://www.plural.jor.br/cultura/nasce-a-rosa-do-povo/",
+    "imagem": "https://bxfwwabvonndwjsunosh.supabase.co/storage/v1/object/public/post-images/9d7cf88c-486e-47ca-8da1-980afce69a4d/0.3264189450536258.jpg"
   }
 ]

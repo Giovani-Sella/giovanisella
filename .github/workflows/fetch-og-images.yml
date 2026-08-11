@@ -1,0 +1,85 @@
+name: Buscar imagens OG
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - posts/posts.json
+  schedule:
+    - cron: '0 6 * * 1'   # toda segunda às 6h UTC para renovar URLs quebradas
+  workflow_dispatch:        # permite rodar manualmente pela aba Actions
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-og-images:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Buscar og:image das matérias externas
+        env:
+          REFRESH_ALL: ${{ github.event_name == 'schedule' && 'true' || 'false' }}
+        run: |
+          python3 << 'PYEOF'
+          import json, subprocess, re, os
+
+          REFRESH_ALL = os.environ.get('REFRESH_ALL', 'false') == 'true'
+
+          with open('posts/posts.json', encoding='utf-8') as f:
+              posts = json.load(f)
+
+          changed = False
+
+          for post in posts:
+              if not post.get('externo'):
+                  continue
+              if post.get('imagem') and not REFRESH_ALL:
+                  continue
+
+              url = post['url']
+              print(f'Buscando og:image: {url}')
+
+              try:
+                  r = subprocess.run(
+                      ['curl', '-s', '-L', '--max-time', '20',
+                       '-H', 'User-Agent: Mozilla/5.0 (compatible; Twitterbot/1.0)',
+                       url],
+                      capture_output=True, text=True
+                  )
+                  match = (
+                      re.search(r'<meta\s+property="og:image"\s+content="([^"]+)"', r.stdout) or
+                      re.search(r'<meta\s+content="([^"]+)"\s+property="og:image"', r.stdout)
+                  )
+                  if match:
+                      nova = match.group(1)
+                      if post.get('imagem') != nova:
+                          post['imagem'] = nova
+                          changed = True
+                          print(f'  -> {nova}')
+                  else:
+                      print('  sem og:image encontrado')
+              except Exception as e:
+                  print(f'  erro: {e}')
+
+          if changed:
+              with open('posts/posts.json', 'w', encoding='utf-8') as f:
+                  json.dump(posts, f, ensure_ascii=False, indent=2)
+              print('posts.json atualizado.')
+          else:
+              print('Nenhuma alteração necessária.')
+          PYEOF
+
+      - name: Commit se houve alterações
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet posts/posts.json; then
+            echo "Sem alterações para commitar."
+          else
+            git add posts/posts.json
+            git commit -m "auto: atualiza og:image das matérias externas"
+            git push
+          fi

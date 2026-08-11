@@ -249,6 +249,24 @@ h1, h2, h3, h4 {
   transition: opacity 0.15s;
 }
 
+.post-item--com-thumb {
+  grid-template-columns: 8rem 1fr 100px;
+}
+
+.post-item__thumb {
+  width: 100px;
+  align-self: stretch;
+  object-fit: cover;
+  border-radius: 2px;
+  background: var(--borda);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.post-item__thumb.carregada {
+  opacity: 1;
+}
+
 .post-item:first-child { border-top: 1px solid var(--cinza-claro); }
 .post-item:hover { opacity: 0.55; }
 
@@ -672,6 +690,15 @@ h1, h2, h3, h4 {
   flex-wrap: wrap;
 }
 
+.posts-filtros {
+  max-width: var(--max-w-lg);
+  margin-inline: auto;
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  padding-bottom: 1rem;
+}
+
 .filtro-btn {
   font-family: var(--fonte);
   font-size: var(--fs-label);
@@ -882,7 +909,8 @@ h1, h2, h3, h4 {
 
   .curriculo__item { grid-template-columns: 1fr; gap: 0.3rem; }
 
-  .post-item  { grid-template-columns: 1fr; gap: 0.2rem; }
+  .post-item, .post-item--com-thumb { grid-template-columns: 1fr; gap: 0.2rem; }
+  .post-item__thumb { display: none; }
 
   .newsletter__form { flex-direction: column; }
 
