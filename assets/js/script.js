@@ -20,7 +20,7 @@ if (hero) {
         <h1 class="hero__titulo"><a href="/" style="color:inherit;text-decoration:none;">Giovani Sella</a></h1>
         <p class="hero__bio">
           Jornalista em formação pela UFPR, estagiário no Jornal Plural.
-          Pesquiso sobre finançamento do jornalismo nativo-digital independente, sou fotógrafo, jornalista de dados, produzo audiovisual
+          Pesquiso sobre finançamento do jornalismo nativo-digital independente, sou fotógrafo, jornalista de dados e produzo audiovisual
           pela <a href="https://pererecriativa.com.br" target="_blank" rel="noopener">Pererê Criativa</a>.
         </p>
         <nav class="hero__acoes" aria-label="Navegação rápida">
