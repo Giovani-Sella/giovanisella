@@ -479,6 +479,8 @@ h1, h2, h3, h4 {
 .post-corpo h2 { font-size: var(--fs-nav); margin: 2rem 0 0.6rem; }
 .post-corpo h3 { font-size: var(--fs-base); margin: 1.75rem 0 0.5rem; }
 .post-corpo p  { margin-bottom: 1.25rem; }
+.post-corpo .post-lista { margin: 0 0 1.25rem 1.25rem; }
+.post-corpo .post-lista li { margin-bottom: 0.4rem; }
 
 .post-corpo a {
   color: var(--preto);
@@ -873,7 +875,7 @@ section.curriculo__secao > .curriculo__secao-titulo:hover { opacity: 1; }
 
 .sobre__tagline { font-size: var(--fs-sm); color: var(--cinza); margin-bottom: 1rem; }
 
-.sobre__redes { display: flex; gap: 1rem; flex-wrap: wrap; }
+.sobre__redes { display: flex; gap: 1rem; flex-wrap: wrap; list-style: none; margin-bottom: 1.25rem; }
 
 .sobre__redes a {
   font-size: var(--fs-meta);

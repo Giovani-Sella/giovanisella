@@ -11,24 +11,46 @@ Publicado em [giovanisella.com.br](https://giovanisella.com.br) via GitHub Pages
 ├── index.html            # Página inicial
 ├── sobre.html            # Sobre
 ├── blog/
-│   ├── index.html        # Lista de posts
-│   ├── publicacoes.html  # Publicações em veículos
-│   └── externas.html     # Links externos
+│   └── index.html        # Lista de posts (lida de posts/posts.json)
 ├── portfolio/
 │   ├── index.html
 │   ├── fotografia.html
 │   ├── audiovisual.html
 │   └── outros.html
-├── portfolio-foto/
-├── audiovisual/
 ├── curriculo/
-├── outras-atividades/
-├── posts/                # Templates de post (texto, foto, vídeo)
+│   └── index.html
+├── posts/
+│   ├── posts.json        # Índice de posts (próprios e externos)
+│   └── NNN-slug.html     # Um arquivo por post
 └── assets/
     ├── css/style.css
-    ├── js/script.js
+    ├── js/script.js      # Hero, rodapé, lista de posts, galeria e lightbox
     └── img/
 ```
+
+## Publicar um post
+
+1. Criar `posts/NNN-slug.html` copiando um post existente.
+2. Adicionar a entrada no topo de `posts/posts.json`.
+3. Adicionar a URL no `sitemap.xml`.
+
+Matérias publicadas em outros veículos entram só no `posts.json`, com `"externo": true`.
+A GitHub Action `fetch-og-images` preenche a imagem de capa e faz commit no `master`,
+então rode `git pull` antes de enviar alterações.
+
+## Testar localmente
+
+Os caminhos começam na raiz do site, então é preciso um servidor:
+
+```bash
+python3 -m http.server 8000
+```
+
+## Imagens
+
+Fotos originais em alta resolução ficam em `assets/img/img comercial/` e
+`assets/img/posts/`, que estão no `.gitignore`. Antes de usar uma delas no site,
+reduza o tamanho (ex.: 2000 px no lado maior, JPG ~80%) e salve fora dessas pastas.
 
 ## Stack
 

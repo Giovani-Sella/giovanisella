@@ -9,3 +9,7 @@ Thumbs.db
 .vscode/
 *.swp
 *.swo
+
+# Fotos originais em alta resolução (não usadas no site; reduzir antes de publicar)
+assets/img/img comercial/
+assets/img/posts/

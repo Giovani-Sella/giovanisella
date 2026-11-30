@@ -1,5 +1,15 @@
 [
   {
+    "titulo": "Convite para TCC",
+    "descricao": "Você está sendo convidado para assistir a minha banca de TCC, sobre sustentabilidade financeira e liberdade editorial dos veículos nativos digitais independentes do Paraná.",
+    "categoria": "Convite",
+    "tags": ["Pesquisa", "Exclusivo do Blog"],
+    "externo": false,
+    "exclusivo": true,
+    "data": "2026-11-30",
+    "url": "/posts/004-convite-para-tcc.html"
+  },
+  {
     "titulo": "Famílias despejadas ocupam outro prédio no centro de Curitiba",
     "descricao": "Publicado originalmente no Jornal Plural.",
     "categoria": "Reportagem",
