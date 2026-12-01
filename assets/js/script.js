@@ -1,3 +1,14 @@
+// Contador de visitas e cliques (GoatCounter: open source, sem cookies).
+// Painel: https://giovanisella.goatcounter.com — não conta acessos em localhost.
+// Cliques: elementos com data-goatcounter-click aparecem no painel como eventos.
+(function () {
+  const gc = document.createElement('script');
+  gc.async = true;
+  gc.src = 'https://gc.zgo.at/count.js';
+  gc.dataset.goatcounter = 'https://giovanisella.goatcounter.com/count';
+  document.head.appendChild(gc);
+})();
+
 const hero = document.querySelector('section.hero');
 if (hero) {
   const path = window.location.pathname;
