@@ -1,0 +1,5 @@
+# Configuração do Jekyll usado pelo GitHub Pages.
+# O site é HTML puro; isto só evita publicar arquivos de apoio.
+exclude:
+  - README.md
+  - servidor_local.py

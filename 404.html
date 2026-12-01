@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐀</text></svg>">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Página não encontrada · Giovani Sella</title>
+  <!-- Caminhos absolutos: o GitHub Pages serve esta página em qualquer endereço inexistente -->
+  <link rel="stylesheet" href="/assets/css/style.css?v=20261201q">
+</head>
+
+<body>
+
+  <header class="breadcrumb">
+    <div class="container--lg">
+      <ol class="breadcrumb__lista">
+        <li class="breadcrumb__item"><a href="/">Início</a></li>
+        <li class="breadcrumb__separador">›</li>
+        <li class="breadcrumb__item--atual">Página não encontrada</li>
+      </ol>
+    </div>
+  </header>
+
+  <main class="pagina-404">
+    <h1 class="pagina-404__titulo">404: página não encontrada</h1>
+    <img class="pagina-404__ratinho" src="/assets/img/ratinho.gif" alt="" aria-hidden="true">
+  </main>
+
+  <footer class="footer"></footer>
+
+  <script src="/assets/js/script.js?v=20261201q"></script>
+  <script>
+    // Ratinho atravessa a página da direita para a esquerda: logo ao abrir e depois em intervalos aleatórios de 15 a 50 s.
+    (function () {
+      const rato = document.querySelector('.pagina-404__ratinho');
+      if (!rato || !rato.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const espera = () => 15000 + Math.random() * 35000;
+
+      function correr() {
+        const largura = rato.closest('.pagina-404').offsetWidth;
+        const tamanho = rato.offsetWidth;
+        const corrida = rato.animate(
+          [{ transform: `translateX(${largura}px)` }, { transform: `translateX(${-tamanho}px)` }],
+          { duration: Math.max(3000, (largura + tamanho) * 6), easing: 'linear' } // ~170 px/s
+        );
+        corrida.onfinish = () => setTimeout(correr, espera());
+      }
+      // Primeira corrida logo ao abrir a página (espera o GIF carregar)
+      if (rato.complete) correr(); else rato.addEventListener('load', correr, { once: true });
+    })();
+  </script>
+</body>
+
+</html>
