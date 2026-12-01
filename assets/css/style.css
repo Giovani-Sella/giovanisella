@@ -6,6 +6,7 @@
   --branco:      #f8f8f6;
   --cinza:       #777;
   --cinza-claro: #ddd;
+  --borda:       var(--cinza-claro);
   --acento:      #c0392b;
 
   --fonte:    'Space Mono', 'Courier New', monospace;
