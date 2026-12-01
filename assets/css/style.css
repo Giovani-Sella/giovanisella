@@ -475,6 +475,7 @@ h1, h2, h3, h4 {
 .post-corpo h3 { font-size: var(--fs-base); margin: 1.75rem 0 0.5rem; }
 .post-corpo p  { margin-bottom: 1.25rem; }
 .post-corpo .texto-justificado { text-align: justify; hyphens: auto; }
+.post-corpo .centralizado { text-align: center; }
 .post-corpo .post-lista { margin: 0 0 1.25rem 1.25rem; }
 .post-corpo .post-lista li { margin-bottom: 0.4rem; }
 
@@ -484,6 +485,23 @@ h1, h2, h3, h4 {
   transition: border-color 0.15s;
 }
 .post-corpo a:hover { border-color: var(--preto); }
+
+/* Botão (ex.: "Adicionar à agenda" no convite) */
+.post-corpo a.botao,
+.botao {
+  display: inline-block;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--preto);
+  background: var(--preto);
+  color: var(--branco);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: background 0.15s, color 0.15s;
+}
+.post-corpo a.botao:hover,
+.botao:hover { background: var(--acento); border-color: var(--acento); color: var(--branco); }
 
 .post-corpo blockquote {
   border-left: 2px solid var(--acento);
