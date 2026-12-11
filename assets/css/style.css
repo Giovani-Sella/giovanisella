@@ -541,6 +541,30 @@ h1, h2, h3, h4 {
   border: none;
 }
 
+/* Resumo expansível (post da defesa): mesmo padrão "+ / −" do currículo */
+.post-resumo { margin: 2rem 0; border-bottom: 2px solid var(--borda); }
+.post-resumo > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 0.6rem;
+  transition: opacity 0.15s;
+}
+.post-resumo > summary::-webkit-details-marker { display: none; }
+.post-resumo > summary:hover { opacity: 0.6; }
+.post-resumo > summary h2 { margin: 0; }
+.post-resumo > summary::after {
+  content: '+';
+  font-size: 1.25rem;
+  color: var(--acento);
+  flex-shrink: 0;
+}
+.post-resumo[open] > summary::after { content: '−'; }
+.post-resumo[open] > summary { margin-bottom: 0.6rem; }
+
 .post-rodape {
   max-width: var(--max-w);
   margin-inline: auto;
