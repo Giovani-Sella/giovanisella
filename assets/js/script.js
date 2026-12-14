@@ -94,7 +94,7 @@ function carregarThumbsOG(lista) {
 const lista = document.querySelector('.posts-lista[data-posts]');
 if (lista) {
   const limite = lista.dataset.posts;
-  fetch('/posts/posts.json')
+  fetch('/posts/posts.json', { cache: 'no-cache' }) // sempre confere se a lista mudou
     .then(r => r.json())
     .then(posts => {
       const items = limite === 'all' ? posts : posts.slice(0, Number(limite));
