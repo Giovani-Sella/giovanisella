@@ -124,6 +124,11 @@
   }
   </script>
   <link rel="stylesheet" href="../assets/css/style.css?v=20261211b">
+  <style>
+    #abrir-slides { font-family: inherit; cursor: pointer; }
+    .post-slides { position: relative; aspect-ratio: 16 / 9; margin: 1.25rem 0 2rem; border: 1px solid var(--preto); background: #f8f8f6; }
+    .post-slides iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  </style>
 </head>
 <body>
 
@@ -176,6 +181,16 @@
         <span class="botao botao--em-breve">Baixar a monografia (em breve)</span>
         <span class="botao botao--em-breve">Código no GitHub (em breve)</span>
       </div>
+
+      <h2 id="apresentacao">Apresentação</h2>
+
+      <p>
+        Os slides usados na defesa foram feitos em HTML, CSS e JavaScript. Estão disponíveis aqui:
+      </p>
+
+      <!-- Os slides só carregam quando o botão é clicado (pasta posts/005-apresentacao/) -->
+      <button class="botao" id="abrir-slides" type="button" aria-expanded="false" aria-controls="slides-tcc">Ver slides / apresentação</button>
+      <div class="post-slides" id="slides-tcc" hidden></div>
 
       <h2 id="transmissao">Transmissão da defesa</h2>
 
@@ -239,5 +254,27 @@
   <footer class="footer"></footer>
 
   <script src="../assets/js/script.js?v=20261214a"></script>
+  <script>
+    // Slides da defesa: o iframe só é criado no primeiro clique
+    (function () {
+      var botao = document.getElementById('abrir-slides');
+      var caixa = document.getElementById('slides-tcc');
+      botao.addEventListener('click', function () {
+        var abrir = caixa.hidden;
+        if (abrir && !caixa.firstChild) {
+          var f = document.createElement('iframe');
+          f.src = '005-apresentacao/';
+          f.title = 'Slides da defesa da monografia';
+          f.allow = 'fullscreen';
+          f.setAttribute('allowfullscreen', '');
+          caixa.appendChild(f);
+        }
+        caixa.hidden = !abrir;
+        botao.textContent = abrir ? 'Fechar slides' : 'Ver slides / apresentação';
+        botao.setAttribute('aria-expanded', abrir);
+        if (abrir) caixa.firstChild.focus();
+      });
+    })();
+  </script>
 </body>
 </html>

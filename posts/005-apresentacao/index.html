@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Defesa de TCC</title>
+
+<!-- Fonts: Space Mono, a mesma do site giovanisella.com.br -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+<style>
+/* ===========================================
+   CSS CUSTOM PROPERTIES (THEME)
+   Mesmas cores do site: --preto #111, --branco #f8f8f6, --acento #c0392b
+   =========================================== */
+:root {
+    --stage-bg: #f8f8f6;
+    --slide-bg: transparent;
+    --ink: #111;
+    --ink-soft: #777;
+    --grey-1: #e6e6e2;
+    --grey-2: #cfcfca;
+    --red: #c0392b;
+    --hl: #f9ecc9;
+    --font: 'Space Mono', monospace;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --move: 1.3s;                      /* duração do deslocamento dos elementos */
+
+    /* IMAGEM DE FUNDO: coloque o arquivo nesta pasta com o nome fundo.png */
+    --bg-image: url('fundo.png');
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES
+   (viewport-base.css, included in full)
+   =========================================== */
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-stage {
+    position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+    overflow: hidden; transform-origin: 0 0; background: var(--slide-bg, #fff);
+}
+.slide {
+    position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden;
+    display: block; visibility: hidden; opacity: 0; pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+.slide.active, .slide.visible { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1000; }
+@media print {
+    html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+    .deck-viewport { position: static; overflow: visible; background: #fff; }
+    .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+    .slide {
+        position: relative; display: block !important; visibility: visible !important;
+        opacity: 1 !important; pointer-events: auto !important; width: 1920px; height: 1080px;
+        break-after: page; page-break-after: always;
+    }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .deck-controls { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+}
+
+/* ===========================================
+   STAGE + BACKGROUND IMAGE
+   =========================================== */
+.deck-stage {
+    background: var(--bg-image) center / cover no-repeat, var(--stage-bg);
+    font-family: var(--font); color: var(--ink);
+}
+
+/* ===========================================
+   PAPEL CAINDO (animação do site, laterais)
+   =========================================== */
+/* largura automática: mostra o quadro inteiro da animação (572×1198 → ~516×1080), sem cortar as folhas */
+.papel { position: absolute; top: 0; height: 1080px; width: auto; object-fit: contain;
+         z-index: 0; pointer-events: none; mix-blend-mode: darken; max-width: none; max-height: none; }
+.papel:not([src]) { visibility: hidden; }
+.papel--esq { left: 0; }
+.papel--dir { right: 0; transform: scaleX(-1); }
+
+/* ===========================================
+   ELEMENTOS (estruturais e de apoio)
+   .el = elemento de topo, posicionado por slide via JS (propriedade translate).
+   O tamanho nunca muda; só a posição (distância entre eles).
+   =========================================== */
+.el { position: absolute; left: 0; top: 0; z-index: 3;
+      transition: translate var(--move) cubic-bezier(.65, 0, .35, 1); }
+.no-anim .el { transition: none !important; }
+/* mundo dos elementos estruturais: escala/posição da "câmera" (só muda no slide 15) */
+#mundo { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 3; transform-origin: 0 0;
+         transform: translate(0px, 0px) scale(1); transition: transform var(--move) cubic-bezier(.65, 0, .35, 1); }
+.no-anim #mundo { transition: none !important; }
+#quant.cur { box-shadow: 0 0 0 9px rgba(255,255,255,.8), 0 0 0 18px var(--red); }
+/* ao carregar a página, setas que não pertencem à capa somem na hora (sem fade) */
+.no-anim .arrows * { transition: none !important; }
+.jit { transform: translate(var(--tx, 0px), var(--ty, 0px)) rotate(var(--r, 0deg)); }
+
+/* --- nós (processos) --- */
+.node {
+    position: absolute;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 10px 18px;
+    background: var(--grey-1); border: 2.5px solid var(--ink); border-radius: 6px;
+    box-shadow: 0 0 0 7px #fff, 0 14px 26px rgba(0,0,0,.13);
+    font-weight: 700; font-size: 21px; line-height: 1.25;
+}
+.node small { display: block; font-weight: 400; font-size: 18px; color: #555; margin-top: 5px; line-height: 1.3; }
+.node.big { border-width: 3.5px; box-shadow: 0 0 0 9px #fff, 0 18px 34px rgba(0,0,0,.13); border-radius: 8px; }
+.node.big small { font-size: 22px; }
+.node.pill { border-radius: 999px; }
+.node.sp { background: var(--grey-2); border-left-width: 10px; border-right-width: 10px; border-left-style: double; border-right-style: double; }
+.node.ink { background: var(--ink); color: #fff; }
+.node.red { background: var(--red); color: #fff; }
+.node.ink small, .node.red small { color: rgba(255,255,255,.85); }
+.node.hl { background: var(--hl); }
+/* processos da pesquisa quantitativa: texto menor; .cur = processo explicado no slide atual (anel vermelho, sem mudar tamanho) */
+.node.q { font-size: 18px; padding: 10px 12px; }
+.node.q small { font-size: 15px; }
+/* logos dos veículos (slide 1): cartões-adesivo em grade de 5 colunas */
+.apoio.logos { padding: 0; background: none; border: none; box-shadow: none; width: 1680px;
+               display: flex; flex-wrap: wrap; justify-content: center; gap: 35px 45px; }
+.logos .logo { width: 300px; height: 140px; display: flex; align-items: center; justify-content: center; padding: 18px 26px;
+               background: #fff; border: 2.5px solid var(--ink); border-radius: 6px;
+               box-shadow: 0 0 0 7px #fff, 0 14px 26px rgba(0,0,0,.13); }
+.logos .logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+/* prints das ferramentas: três lado a lado, à direita da seta que desce para o filtro automático */
+.apoio.prints { padding: 0; background: none; border: none; box-shadow: none; display: flex; gap: 25px; }
+.prints figure { width: 420px; }
+.prints img { display: block; width: 420px; height: 236px; max-width: none; max-height: none; cursor: zoom-in;
+              border: 2.5px solid var(--ink); border-radius: 6px; box-shadow: 0 0 0 7px #fff, 0 14px 26px rgba(0,0,0,.13); }
+.prints figcaption { margin-top: 14px; font-size: 18px; line-height: 1.35; }
+/* tabelas nos textos de apoio (slides 15 e 16) */
+.apoio.tabela { width: 1130px; padding: 14px 18px; font-size: 18px; }   /* tabelas: letra menor para caber */
+#tab_rec { font-size: 22px; }   /* slide 16: tabela curta, letra no tamanho padrão dos textos de apoio */
+#tab_pesq { font-size: 18px; }  #tab_pesq td { padding: 5px 12px; }   /* slide 15: 6 linhas, letra um pouco menor para caber */
+.apoio table { width: 100%; border-collapse: collapse; }
+.apoio th { text-align: left; color: #fff; background: var(--ink); font-weight: 700; padding: 8px 12px; }
+.apoio td { vertical-align: top; padding: 7px 12px; border-bottom: 1.5px solid var(--grey-2); line-height: 1.35; }
+.apoio td small { color: #666; font-size: 16px; }
+.apoio td b { color: var(--ink); }
+/* lista dos 9 NDI (slide 24), logo abaixo da caixa da quantitativa: 3 colunas */
+.apoio.lista-ndi { width: 1300px; }
+/* slides 32–39: texto em 2 colunas, uma de cada lado da seta que desce da "Análise geral" (x = 800) */
+.apoio.res { width: 1000px; font-size: 20px; column-count: 2; column-gap: 80px; }
+.apoio.res li { break-inside: avoid; margin-bottom: 8px; }
+/* caixa da qualitativa EXPANDIDA (classe .exp, a partir do slide 27): fluxo numa coluna à esquerda (eixo x = 200),
+   textos dos slides 27–30 na coluna da direita (x 390–1270), entre os processos. Antes do 27 vale o layout compacto. */
+#qual.exp { height: 1930px !important; }
+#qual.exp #l-plan  { left: 50px !important; top: 70px !important; }
+#qual.exp #l-aplic { left: 50px !important; top: 530px !important; }
+#qual.exp #l-grp   { left: 10px !important; top: 1130px !important; width: 1270px !important; height: 700px !important; }   /* base em frame nos slides 29–30 (tela ~1005) */
+#qual.exp #l-grp span { top: 10px; bottom: auto; left: 0; right: 0; text-align: center; font-size: 28px; }   /* título centralizado e maior */
+#qual.exp #l-leit  { left: 115px !important; top: 1175px !important; }
+#qual.exp #l-cat   { left: 110px !important; top: 1313px !important; }
+#qual.exp #l-dec   { left: 110px !important; top: 1451px !important; width: 240px !important; height: 130px !important; }   /* losango um pouco menor só aqui */
+#qual.exp #l-expl  { left: 70px !important; top: 1639px !important; }
+#qual.exp #l-inf   { left: 450px !important; top: 1639px !important; }   /* à direita da Exploração */
+/* slide 30: prints empilhados, legenda ao lado (cabem dentro do bloco pontilhado) */
+#apoio7d { display: grid; grid-template-columns: repeat(2, 380px); gap: 40px 30px; width: 790px; }   /* 2 em cima, 1 centralizado embaixo */
+#apoio7d figure { width: 380px; }
+#apoio7d img { width: 380px; height: 214px; }
+#apoio7d figure:last-child { grid-column: 1 / 3; justify-self: end; }   /* à direita: deixa lugar para Inferências */
+#apoio7d .aba { display: block; margin-bottom: 10px; font-size: 22px; font-weight: 700; }   /* "Aba 1/2/3" à esquerda; a legenda só aparece no print ampliado (data-leg) */
+/* slide 28: tabela dos veículos entrevistados */
+#tab_entr { width: 880px; }  #tab_entr td { padding: 5px 12px; }
+#tab_entr .sem-entr { margin-top: 12px; font-size: 18px; }
+.lista-ndi ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 40px; }
+.lista-ndi li { margin: 0; }
+.lista-ndi .cid { display: block; font-size: 18px; color: #666; }
+.lista-ndi li b { color: var(--ink); }
+.node.q { transition: opacity .5s ease; }
+/* botão que abre a demonstração da ferramenta (fora da apresentação) */
+.apoio.botao-demo { padding: 0; background: none; border: none; box-shadow: none; }
+.botao-demo button { font: 700 22px var(--font); color: #fff; background: var(--red); cursor: pointer;
+                     padding: 16px 26px; border: 2.5px solid var(--ink); border-radius: 6px;
+                     box-shadow: 0 0 0 7px #fff, 6px 6px 0 var(--ink); }
+.botao-demo button:active { transform: translate(3px, 3px); box-shadow: 0 0 0 7px #fff, 3px 3px 0 var(--ink); }
+/* print grande (quase tela cheia), legenda num adesivo por cima */
+.apoio.printao { padding: 0; background: none; border: none; box-shadow: none; }
+.printao figure { position: relative; width: 1720px; }
+.printao img { display: block; width: 1720px; height: 968px; max-width: none; max-height: none; cursor: zoom-in;
+               border: 3px solid var(--ink); border-radius: 8px; box-shadow: 0 0 0 9px #fff, 0 18px 34px rgba(0,0,0,.2); }
+.printao figcaption { position: absolute; left: 28px; bottom: 28px; max-width: 900px; padding: 12px 18px; font-size: 24px; line-height: 1.35;
+                      background: #fff; border: 2.5px solid var(--ink); border-radius: 6px; box-shadow: 6px 6px 0 var(--ink); }
+/* print ampliado (clique no print; clique ou qualquer tecla fecha) */
+.zoom { position: fixed; inset: 0; z-index: 20000; background: rgba(17,17,17,.88); display: none;
+        align-items: center; justify-content: center; cursor: zoom-out; }
+.zoom.on { display: flex; flex-direction: column; }
+.zoom-leg { display: none; margin-top: 22px; max-width: 80vw; color: #fff; font-size: 26px; text-align: center; }
+.zoom.leg .zoom-leg { display: block; }
+.zoom.leg img { max-height: 84vh; }
+.zoom img { max-width: 94vw; max-height: 94vh; border: 3px solid #fff; border-radius: 6px; }
+.node.cur { box-shadow: 0 0 0 7px #fff, 0 0 0 11px var(--red), 0 14px 26px rgba(0,0,0,.13); transition: box-shadow .4s ease; }
+.tag {
+    position: absolute; top: -17px; left: -14px; z-index: 2;
+    background: var(--red); color: #fff; font-weight: 700;
+    font-size: 17px; padding: 2px 8px; border-radius: 3px; box-shadow: 0 0 0 4px #fff; line-height: 1.3;
+}
+.tag.lg { font-size: 22px; padding: 2px 12px; top: -22px; left: -18px; }
+.tag.sm { font-size: 12px; padding: 1px 5px; top: -10px; left: -9px; box-shadow: 0 0 0 3px #fff; }
+
+/* Decisão: losango em SVG com contorno de adesivo */
+.node.dec { background: none; border: none; box-shadow: none; padding: 0 40px; font-size: 18px; }
+.node.dec svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: -1;
+                filter: drop-shadow(0 12px 14px rgba(0,0,0,.12)); }
+.node.dec .halo { fill: #fff; stroke: #fff; stroke-width: 16; stroke-linejoin: round; }
+.node.dec .shape { fill: #fff; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+
+/* --- caixas (pesquisa quantitativa / qualitativa) e grupo Bardin --- */
+.box {
+    border: 3px dashed #8d8d88; border-radius: 14px; background: rgba(255,255,255,.72);
+    box-shadow: 0 0 0 9px rgba(255,255,255,.8), 0 18px 34px rgba(0,0,0,.08);
+}
+.box.qual { border-color: var(--red); }
+.box .bt { position: absolute; left: 0; right: 0; top: 16px; text-align: center; font-weight: 700; font-size: 28px; }
+.box .bt small { font-weight: 400; font-size: 20px; color: #555; }
+.box.qual .bt b { color: var(--red); }
+.group { position: absolute; border: 2.5px dotted #777; border-radius: 12px; }
+.group span { position: absolute; right: 20px; bottom: 12px; font-size: 19px; font-weight: 700; color: var(--red); }
+
+
+/* --- referencial teórico (slides 3+): UM elemento só em "L", contorno contínuo em SVG --- */
+.ref-l svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; max-width: none; max-height: none;
+             filter: drop-shadow(0 18px 34px rgba(0,0,0,.13)); }
+.ref-l .halo  { fill: #fff; stroke: #fff; stroke-width: 21.5; stroke-linejoin: round; }
+.ref-l .shape { fill: var(--hl); stroke: var(--ink); stroke-width: 3.5; stroke-linejoin: round; }
+.ref-l-bar { position: absolute; left: 0; top: 0; width: 1300px; height: 110px;
+             display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 40px; }
+.ref-l-col { position: absolute; left: 0; top: 106px; width: 130px; height: 1500px; }
+.ref-l-col span {
+    position: absolute; left: 50%; top: 260px; white-space: nowrap; font-weight: 700; font-size: 26px;
+    transform: translate(-50%, -50%) rotate(-90deg);
+    transition: top var(--move) cubic-bezier(.65, 0, .35, 1);   /* acompanha o movimento do L */
+}
+
+/* --- coluna da experiência empírica --- */
+.emp {
+    border: 3px dashed #8d8d88; border-radius: 16px; background: rgba(249,236,201,.6);
+    text-align: center; padding-top: 28px;
+}
+.emp b { display: block; font-size: 30px; }
+.emp small { display: block; font-size: 20px; color: #555; margin-top: 2px; }
+/* título vertical da faixa lateral (só aparece quando a coluna está na borda direita) */
+.emp-lbl { position: absolute; left: 45px; top: 1160px; white-space: nowrap; font-weight: 700; font-size: 26px;
+           transform: translate(-50%, -50%) rotate(-90deg); }
+
+/* --- elementos textuais de apoio (acima do degradê do cabeçalho) --- */
+/* Textos de apoio não atravessam a tela: somem antes do movimento e
+   reaparecem (fade) no lugar certo depois que os elementos estruturais param. */
+.el.apoio { z-index: 9; opacity: 0; transition: opacity .45s ease; }
+.el.apoio.on { opacity: 1; }
+.apoio {
+    padding: 26px 30px; background: #fff; border: 2.5px solid var(--ink); border-radius: 6px;
+    box-shadow: 0 0 0 7px #fff, 6px 6px 0 var(--ink), 0 18px 30px rgba(0,0,0,.1);
+    font-size: 22px; line-height: 1.5;
+}
+.apoio p + p { margin-top: 10px; }
+.apoio b { color: var(--red); }
+.apoio ul { list-style: none; }
+.apoio li { padding-left: 26px; position: relative; }
+.apoio li + li { margin-top: 8px; }
+.apoio p + ul, .apoio ul + p { margin-top: 10px; }
+.apoio li::before { content: '→'; position: absolute; left: 0; color: var(--red); font-weight: 700; }
+/* texto riscado nos apoios (slide 6) */
+.apoio ul.num li { padding-left: 0; }  .apoio ul.num li::before { content: none; }   /* lista numerada (sem seta) */
+.apoio .borrado { filter: blur(5px); }   /* texto borrado (ex.: "Independente" no slide 11) */
+.apoio s { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 4px; }
+
+/* sujeira (slides 6 e 7): textura de desgaste por cima do fluxograma, abaixo dos textos */
+#sujeira { position: absolute; inset: 0; width: 1920px; height: 1080px; z-index: 6; pointer-events: none;
+           max-width: none; max-height: none; transition: opacity .7s ease; will-change: opacity; }
+#sujeira.off { opacity: 0; }
+/* logos das big techs: só atravessam a tela na entrada do slide 6 */
+#bigtechs { position: absolute; inset: 0; z-index: 12;   /* acima de tudo, inclusive textos */ pointer-events: none; overflow: hidden; }
+#bigtechs img { position: absolute; left: 0; opacity: 0; max-width: none; max-height: none;
+                filter: drop-shadow(0 10px 16px rgba(0,0,0,.25)); }
+
+/* características do slide 1: uma palavra por adesivo */
+.apoio.palavra { font-size: 40px; font-weight: 700; padding: 18px 34px; white-space: nowrap; }
+
+/* --- visão geral (fluxograma simplificado em miniatura) --- */
+.ov .node { font-size: 18px; padding: 4px 8px; border-width: 2px; box-shadow: 0 0 0 5px #fff, 0 8px 16px rgba(0,0,0,.1); }
+.ov .node small { font-size: 14px; margin-top: 2px; }
+.ov .box { border-width: 2px; box-shadow: 0 0 0 5px rgba(255,255,255,.8); }
+.ov .box .bt { top: 50%; transform: translateY(-50%); font-size: 22px; line-height: 1.2; }
+.ov .box .bt small { display: block; font-size: 15px; }
+/* miniatura: sem drop-shadow — no Brave o filtro num SVG grande deixava uma "linha pulando" visível
+   através da caixa semitransparente da Pesquisa qualitativa (artefato de renderização) */
+.ov .ref-l svg { filter: none; }
+.ov .ref-l .halo { stroke-width: 12; }
+.ov .ref-l .shape { stroke-width: 2; }
+.ov .ref-l-col span { font-size: 16px; top: 50%; transition: none; }
+.ov .emp { border-width: 2px; padding-top: 10px; }
+.ov .emp b { font-size: 18px; } .ov .emp small { font-size: 13px; }
+.ov .node.ev { font-size: 14px; }
+/* fluxograma resumido com uma etapa em destaque (data-step no elemento): o resto esmaece */
+.ov > * { transition: opacity .5s ease; }
+.ov:has(.cur) > :not(.cur) { opacity: .3; }
+/* elementos ocultos em certos slides (lista OCULTO no script) */
+.oculto { opacity: 0 !important; }
+.el { transition: translate var(--move) cubic-bezier(.65, 0, .35, 1), opacity .9s ease; }
+.ov .box.cur { background: var(--hl); box-shadow: 0 0 0 5px #fff, 0 0 0 10px var(--red); }
+
+/* ===========================================
+   ARROWS: recalculadas a cada quadro a partir da posição dos elementos.
+   Ficam ACIMA dos elementos e terminam longe da borda: nenhuma ponta é coberta.
+   =========================================== */
+.arrows { position: absolute; inset: 0; width: 1920px; height: 1080px; z-index: 5; pointer-events: none;
+          overflow: visible; max-width: none; max-height: none; }
+.arrows .a { fill: none; stroke: var(--ink); stroke-width: calc(3px * var(--esc, 1)); stroke-linejoin: round; stroke-linecap: round; transition: opacity .5s ease; }
+.arrows .a.m { stroke-width: calc(4.5px * var(--esc, 1)); }
+.arrows .a.dash { stroke: #6f6f6b; stroke-dasharray: 10 10; animation: march 1s linear infinite; }
+@keyframes march { to { stroke-dashoffset: -20; } }
+.arrows .hd { fill: var(--ink); transition: opacity .5s ease; }
+.arrows .hd.dash { fill: #6f6f6b; }
+.arrows text { font-family: var(--font); font-size: 18px; fill: #555; transition: opacity .5s ease; }
+.dot {
+    position: absolute; left: 0; top: 0; width: 18px; height: 18px; z-index: 6;
+    border-radius: 50%; background: var(--red); box-shadow: 0 0 0 4px #fff, 0 2px 8px rgba(0,0,0,.25);
+    offset-rotate: 0deg; opacity: 0; pointer-events: none;
+}
+
+/* ===========================================
+   CABEÇALHOS (sobrancelha, título, subtítulo)
+   entram de baixo para cima; saem subindo
+   =========================================== */
+.scrim { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 0; transition: opacity .8s ease;
+         background: linear-gradient(180deg, rgba(248,248,246,.97) 0, rgba(248,248,246,.92) 250px, rgba(248,248,246,0) 360px); }
+.scrim.on { opacity: 1; }
+
+.head { position: absolute; left: 120px; top: 90px; width: 1100px; z-index: 8; pointer-events: none; }
+.head > * {
+    opacity: 0; transform: translateY(22px);
+    transition: opacity .7s var(--ease), transform .7s var(--ease);
+}
+.head.on > * { opacity: 1; transform: none; pointer-events: auto; }
+.head.on > :nth-child(2) { transition-delay: .1s; }
+.head.on > :nth-child(3) { transition-delay: .2s; }
+.head.on > :nth-child(4) { transition-delay: .3s; }
+.head.on > :nth-child(5) { transition-delay: .4s; }
+.head.off > * { opacity: 0; transform: translateY(-22px); transition-duration: .45s; }
+
+.kicker { color: var(--red); font-weight: 700; font-size: 22px; letter-spacing: 4px; text-transform: uppercase; }
+.title { font-weight: 700; font-size: 66px; line-height: 1.12; margin-top: 18px; letter-spacing: -1px; }
+.lead { margin-top: 18px; font-size: 24px; line-height: 1.5; color: #444; }
+.lead b { color: var(--ink); }
+.byline { margin-top: 16px; font-size: 22px; color: var(--ink-soft); }
+.byline b { color: var(--ink); }
+
+.pageno { position: absolute; right: 120px; bottom: 34px; font-size: 18px; color: var(--ink-soft); letter-spacing: 2px; z-index: 8; }
+.pageno b { color: var(--red); }
+
+.giovani { position: absolute; z-index: 8; max-width: none; max-height: none; filter: saturate(.6);
+           transform-origin: 50% 100%; opacity: 0; transition: opacity .8s ease; pointer-events: none; }
+.giovani.on { opacity: 1; }
+
+/* ===========================================
+   INLINE EDITING (E or top-left corner; Ctrl+S downloads)
+   =========================================== */
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle {
+    position: fixed; top: 16px; left: 16px; z-index: 10001;
+    font-family: var(--font); font-size: 14px; padding: 8px 12px;
+    background: #fff; border: 2px solid var(--ink); border-radius: 4px; cursor: pointer;
+    opacity: 0; pointer-events: none; transition: opacity .3s ease;
+}
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.edit-toggle.active { background: var(--red); color: #fff; border-color: var(--red); }
+/* botão de tela cheia: discreto, canto superior direito */
+.tela-cheia { position: fixed; top: 14px; right: 14px; z-index: 10001; width: 34px; height: 34px; padding: 0;
+              font-size: 18px; line-height: 1; color: var(--ink); background: rgba(248,248,246,.6);
+              border: 1px solid rgba(17,17,17,.25); border-radius: 4px; cursor: pointer; opacity: .35; transition: opacity .3s ease; }
+.tela-cheia:hover { opacity: 1; }
+[contenteditable="true"] { outline: 2px dashed var(--red); outline-offset: 6px; }
+/* versão do site: botões anterior/próximo ao lado da tela cheia; sem modo de edição */
+.controles { position: fixed; top: 14px; right: 14px; z-index: 10001; display: flex; gap: 6px; }
+.controles .tela-cheia { position: static; }
+.edit-hotzone, .edit-toggle { display: none !important; }
+</style>
+</head>
+<body>
+<div class="edit-hotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Modo de edição (E)">editar</button>
+<div class="controles">
+    <button class="tela-cheia" id="slideAnterior" title="Slide anterior (←)" aria-label="Slide anterior">◀</button>
+    <button class="tela-cheia" id="slideProximo" title="Próximo slide (→)" aria-label="Próximo slide">▶</button>
+    <button class="tela-cheia" id="telaCheia" title="Tela cheia (F)" aria-label="Tela cheia">⛶</button>
+</div>
+
+<div class="zoom" id="zoom"><img alt=""><p class="zoom-leg"></p></div>
+<div class="deck-viewport">
+<main class="deck-stage no-anim" id="deckStage">
+
+    <!-- === Papel caindo: laterais === -->
+    <img class="papel papel--esq" alt="" aria-hidden="true">
+    <img class="papel papel--dir" alt="" aria-hidden="true">
+
+    <!-- #####################################################################
+         ELEMENTOS ESTRUTURAIS E DE APOIO
+         Cada elemento .el tem um id; a posição de cada um em cada slide
+         está na tabela POS, no <script> no fim do arquivo.
+         ##################################################################### -->
+
+    <!-- "MUNDO": todos os elementos estruturais. No slide 15 o mundo inteiro encolhe (emulação de
+         câmera: lista CAMERA no script); nos outros fica em escala 1, sem efeito. -->
+    <div id="mundo">
+
+    <!-- ============ 01 · VISÃO GERAL (fluxograma simplificado) ============ -->
+    <div class="el ov jit" id="ov" style="width:1100px;height:1000px">
+        <div class="node pill" id="o-inicio" style="left:337px;top:10px;width:108px;height:40px;font-size:17px"><span class="tag sm">Cap. 1</span>Início</div>
+        <!-- L do referencial em miniatura: também um elemento só (contorno SVG contínuo) -->
+        <div class="ref-l" style="position:absolute;left:20px;top:82px;width:641px;height:839px">
+            <svg viewBox="0 0 641 839" aria-hidden="true">
+                <path class="halo"  d="M0,6 Q0,0 6,0 L635,0 Q641,0 641,6 L641,44 Q641,50 635,50 L56,50 Q50,50 50,56 L50,833 Q50,839 44,839 L6,839 Q0,839 0,833 Z"/>
+                <path class="shape" d="M0,6 Q0,0 6,0 L635,0 Q641,0 641,6 L641,44 Q641,50 635,50 L56,50 Q50,50 50,56 L50,833 Q50,839 44,839 L6,839 Q0,839 0,833 Z"/>
+            </svg>
+            <div class="ref-l-bar" id="o-bar" style="width:641px;height:50px;font-size:20px"><span class="tag sm">Cap. 2, 3 e 4</span>Referencial teórico</div>
+            <div class="ref-l-col" id="o-col" style="top:48px;width:50px;height:791px"><span>Consulta contínua</span></div>
+        </div>
+        <div class="node" id="o-ndi" style="left:121px;top:165px;width:540px;height:54px"><span class="tag sm">Cap. 3.4</span>Definição do conceito de NDI</div>
+        <div class="box" id="o-quant" style="position:absolute;left:121px;top:255px;width:540px;height:252px"><span class="tag sm">Cap. 6</span><div class="bt"><b>Pesquisa quantitativa</b><small>(mapeamento)</small></div></div>
+        <div class="box qual" id="o-qual" style="position:absolute;left:121px;top:543px;width:540px;height:288px"><span class="tag sm">Cap. 7</span><div class="bt"><b>Pesquisa qualitativa</b><small>(entrevistas)</small></div></div>
+        <div class="node" id="o-analise" style="left:121px;top:867px;width:540px;height:54px"><span class="tag sm">Cap. 8</span>Análise geral dos resultados</div>
+        <div class="node pill" id="o-fim" style="left:337px;top:957px;width:108px;height:40px;font-size:17px">Fim</div>
+        <div class="emp" id="o-emp" style="position:absolute;left:740px;top:82px;width:170px;height:839px"><span class="tag sm">Cap. 5.2</span><b>Experiência empírica</b><small>contínua, em paralelo</small></div>
+        <div class="node sp ev" style="left:750px;top:298px;width:150px;height:43px">Congresso Abraji</div>
+        <div class="node sp ev" style="left:750px;top:356px;width:150px;height:43px">Festival 3i</div>
+        <div class="node sp ev" style="left:750px;top:413px;width:150px;height:43px">Encontro SBPJor</div>
+        <div class="node sp ev" style="left:750px;top:471px;width:150px;height:54px">Estágio em<small>veículo NDI</small></div>
+    </div>
+
+    <!-- ============ INÍCIO: motivações e gênese ============ -->
+    <div class="el node jit" id="mot" style="width:400px;height:120px;font-size:28px">Motivações pessoais</div>
+    <div class="el node jit" id="ic"  style="width:400px;height:120px;font-size:28px">Iniciação Científica</div>
+    <div class="el node jit" id="art" style="width:400px;height:120px;font-size:28px">Artigo sobre metodologia</div>
+    <div class="el node big pill hl jit" id="inicio" style="width:280px;height:96px;font-size:38px"><span class="tag lg">Cap. 1</span>Início</div>
+
+    <!-- ============ REFERENCIAL TEÓRICO (barra + coluna = "L") ============ -->
+    <!-- Elemento ÚNICO: contorno contínuo em SVG. #refbar e #refcol são só áreas
+         internas (texto + pontos de ancoragem das setas), não elementos separados. -->
+    <div class="el ref-l jit" id="ref" data-jg="ref" style="width:1300px;height:1606px;z-index:4">
+        <svg viewBox="0 0 1300 1606" aria-hidden="true">
+            <path class="halo"  d="M0,8 Q0,0 8,0 L1292,0 Q1300,0 1300,8 L1300,102 Q1300,110 1292,110 L138,110 Q130,110 130,118 L130,1598 Q130,1606 122,1606 L8,1606 Q0,1606 0,1598 Z"/>
+            <path class="shape" d="M0,8 Q0,0 8,0 L1292,0 Q1300,0 1300,8 L1300,102 Q1300,110 1292,110 L138,110 Q130,110 130,118 L130,1598 Q130,1606 122,1606 L8,1606 Q0,1606 0,1598 Z"/>
+        </svg>
+        <div class="ref-l-bar" id="refbar"><span class="tag lg">Cap. 2, 3 e 4</span>Referencial teórico</div>
+        <div class="ref-l-col" id="refcol"><span id="ref-lbl">Consulta contínua</span></div>
+    </div>
+
+    <!-- ============ EXPERIÊNCIA EMPÍRICA (coluna à direita) ============
+         Elemento único. Slide 6: parte de cima visível (título + subprocessos).
+         Slides 7+: sobe e fica na borda direita mostrando só a parte de baixo,
+         onde está o título vertical (.emp-lbl), como "Consulta contínua". -->
+    <div class="el emp jit" id="emp" style="width:360px;height:1800px">
+        <span class="tag lg">Cap. 5.2</span>
+        <b>Experiência empírica</b><small>contínua, em paralelo</small>
+        <div class="node sp" style="left:30px;top:140px;width:300px;height:90px;font-size:22px">Congresso Abraji</div>
+        <div class="node sp" style="left:30px;top:250px;width:300px;height:90px;font-size:22px">Festival 3i</div>
+        <div class="node sp" style="left:30px;top:360px;width:300px;height:90px;font-size:22px">Encontro SBPJor</div>
+        <div class="node sp" style="left:30px;top:470px;width:300px;height:100px;font-size:22px">Estágio em<small>veículo NDI</small></div>
+        <span class="emp-lbl" id="emp-lbl">Experiência empírica</span>
+    </div>
+
+    <!-- ============ DEFINIÇÃO DO CONCEITO ============ -->
+    <div class="el node big hl jit" id="ndi" style="width:1000px;height:140px;font-size:38px">
+        <span class="tag lg">Cap. 3.4</span>Definição do conceito de NDI
+        <small>jornalismo nativo digital independente</small>
+    </div>
+
+    <!-- ============ PESQUISA QUANTITATIVA (slides 10–16, um processo por slide) ============
+         Fluxo linear (funil do cap. 6). data-step = slide em que o processo fica em destaque (.cur). -->
+    <div class="el box jit" id="quant" data-step="17" style="width:1300px;height:320px">
+        <span class="tag lg">Cap. 6</span>
+        <div class="bt"><b>Pesquisa quantitativa</b> <small>(mapeamento)</small></div>
+        <div class="node sp jit q" id="q-auto" data-step="18"  style="left:40px;top:90px;width:190px;height:170px"><span class="tag">Cap. 6.1</span>Filtro automático<small>1.695 → 547 veículos</small></div>
+        <div class="node ink jit q" id="q-excl" data-step="19"  style="left:295px;top:90px;width:190px;height:170px"><span class="tag">Cap. 6.2</span>Exclusão manual de veículos<small>Critérios A–D · 547 → 168</small></div>
+        <div class="node sp jit q" id="q-sel"  data-step="20 21" style="left:550px;top:90px;width:190px;height:170px"><span class="tag">Cap. 6.3</span>Seleção manual das matérias<small>10 por veículo · 1.676 matérias</small></div>
+        <div class="node ink jit q" id="q-prod" data-step="22 23 24" style="left:805px;top:90px;width:190px;height:170px"><span class="tag">Cap. 6.4</span>Exclusão a partir da produção<small>Critérios E–G · 168 → 19</small></div>
+        <div class="node red jit q" id="q-incl" data-step="25" style="left:1060px;top:90px;width:190px;height:170px"><span class="tag">Cap. 6.4</span>Filtro de inclusão<small>Critérios H–J · 19 → 9 NDI</small></div>
+    </div>
+
+    <!-- ============ PESQUISA QUALITATIVA (slides 27–30; data-step = slide em que o processo fica em destaque) ============ -->
+    <div class="el box qual jit" id="qual" style="width:1300px;height:680px">
+        <span class="tag lg">Cap. 7</span>
+        <div class="bt"><b>Pesquisa qualitativa</b> <small>(entrevistas)</small></div>
+        <div class="group" id="l-grp" style="left:380px;top:190px;width:880px;height:450px"><span>Análise de conteúdo (AC)</span></div>
+        <div class="node jit" id="l-plan"  data-step="27" style="left:40px;top:70px;width:300px;height:100px">Planejamento das entrevistas</div>
+        <div class="node jit" id="l-aplic" data-step="27 28" style="left:40px;top:250px;width:300px;height:100px">Aplicação das entrevistas</div>
+        <div class="node jit" id="l-leit"  data-step="29" style="left:400px;top:280px;width:230px;height:80px;font-size:20px">Leitura flutuante</div>
+        <div class="node jit" id="l-cat"   data-step="29" style="left:680px;top:280px;width:240px;height:80px;font-size:20px">Definição das categorias</div>
+        <div class="node dec jit" id="l-dec" style="left:980px;top:240px;width:270px;height:160px;padding:0 50px">
+            <svg viewBox="0 0 270 160" preserveAspectRatio="none"><polygon class="halo" points="0,80 135,0 270,80 135,160"/><polygon class="shape" points="0,80 135,0 270,80 135,160"/></svg>
+            Categorias bem definidas?
+        </div>
+        <div class="node jit" id="l-expl"  data-step="29 30" style="left:760px;top:490px;width:320px;height:100px;font-size:20px">Exploração do material<small>Aplicação das categorias</small></div>
+        <div class="node jit" id="l-inf"   data-step="29 31" style="left:430px;top:490px;width:260px;height:100px">Inferências</div>
+    </div>
+
+    <!-- ============ RESULTADOS ============ -->
+    <div class="el node big hl jit" id="analise" style="width:1000px;height:140px;font-size:38px"><span class="tag lg">Cap. 8</span><span id="analise-txt">Análise geral dos resultados</span></div>
+    <div class="el node big pill jit" id="fim" style="width:280px;height:96px;font-size:38px">Fim</div>
+
+    </div><!-- /mundo -->
+
+    <!-- setas (geradas pelo script a partir da lista ARROWS) -->
+    <svg class="arrows" id="arrows" viewBox="0 0 1920 1080" aria-hidden="true"></svg>
+    <div class="dot" id="dot"></div>
+
+    <!-- ==== SUJEIRA (slides 6 e 7) ====
+         Cada peça tem data-t = quando aparece (ms depois do início da passagem das logos).
+         Manchas = .sj-mancha · hachuras = .sj-hachura · arranhões = .sj-risco · granulado = .sj-grao -->
+    <svg id="sujeira" class="off" viewBox="0 0 1920 1080" aria-hidden="true">
+        <defs>
+            <filter id="sj-borda" x="-30%" y="-30%" width="160%" height="160%">
+                <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="4" seed="4" result="n"/>
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="90" xChannelSelector="R" yChannelSelector="G"/>
+                <feGaussianBlur stdDeviation="2.5"/>
+            </filter>
+            <filter id="sj-grao-f" x="0" y="0" width="100%" height="100%">
+                <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="9"/>
+                <feColorMatrix values="0 0 0 0 .13  0 0 0 0 .10  0 0 0 0 .07  -2.4 0 0 0 1.3"/>
+            </filter>
+            <filter id="sj-manchas-f" x="0" y="0" width="100%" height="100%">
+                <feTurbulence type="fractalNoise" baseFrequency=".008 .012" numOctaves="3" seed="21"/>
+                <feColorMatrix values="0 0 0 0 .16  0 0 0 0 .12  0 0 0 0 .08  -3 0 0 0 1.55"/>
+            </filter>
+            <pattern id="sj-hachura-p" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+                <line x1="0" y1="0" x2="0" y2="12" stroke="#1c150f" stroke-width="2"/>
+            </pattern>
+            <pattern id="sj-hachura-p2" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(-52)">
+                <line x1="0" y1="0" x2="0" y2="16" stroke="#1c150f" stroke-width="1.6"/>
+            </pattern>
+        </defs>
+        <!-- granulado e manchas difusas no quadro todo -->
+        <rect class="sj sj-grao"  data-t="200"  width="1920" height="1080" filter="url(#sj-grao-f)" opacity=".45"/>
+        <rect class="sj sj-grao"  data-t="900"  width="1920" height="1080" filter="url(#sj-manchas-f)" opacity=".55"/>
+        <!-- manchas escuras -->
+        <ellipse class="sj sj-mancha" data-t="300"  cx="330"  cy="420" rx="190" ry="120" fill="#2a1f15" opacity=".30" filter="url(#sj-borda)"/>
+        <ellipse class="sj sj-mancha" data-t="700"  cx="1500" cy="380" rx="230" ry="140" fill="#2a1f15" opacity=".26" filter="url(#sj-borda)"/>
+        <ellipse class="sj sj-mancha" data-t="1100" cx="1050" cy="820" rx="260" ry="150" fill="#2a1f15" opacity=".28" filter="url(#sj-borda)"/>
+        <ellipse class="sj sj-mancha" data-t="1500" cx="220"  cy="900" rx="170" ry="110" fill="#2a1f15" opacity=".32" filter="url(#sj-borda)"/>
+        <ellipse class="sj sj-mancha" data-t="1900" cx="1760" cy="860" rx="150" ry="170" fill="#2a1f15" opacity=".26" filter="url(#sj-borda)"/>
+        <!-- marcas de copo -->
+        <circle class="sj sj-mancha" data-t="1300" cx="1380" cy="640" r="95" fill="none" stroke="#3a2a1b" stroke-width="14" opacity=".28" filter="url(#sj-borda)"/>
+        <circle class="sj sj-mancha" data-t="2100" cx="640"  cy="760" r="70" fill="none" stroke="#3a2a1b" stroke-width="10" opacity=".22" filter="url(#sj-borda)"/>
+        <!-- hachuras de desgaste -->
+        <rect class="sj sj-hachura" data-t="500"  x="60"   y="560" width="360" height="200" fill="url(#sj-hachura-p)"  opacity=".33" filter="url(#sj-borda)"/>
+        <rect class="sj sj-hachura" data-t="1000" x="1260" y="250" width="420" height="180" fill="url(#sj-hachura-p2)" opacity=".30" filter="url(#sj-borda)"/>
+        <rect class="sj sj-hachura" data-t="1600" x="760"  y="900" width="460" height="160" fill="url(#sj-hachura-p)"  opacity=".30" filter="url(#sj-borda)"/>
+        <rect class="sj sj-hachura" data-t="2000" x="1580" y="560" width="300" height="260" fill="url(#sj-hachura-p2)" opacity=".28" filter="url(#sj-borda)"/>
+        <!-- arranhões -->
+        <g class="sj sj-risco" data-t="800" fill="none" stroke="#1c150f" stroke-linecap="round" opacity=".45">
+            <path d="M90 300 C 400 280, 700 340, 980 310" stroke-width="2"/>
+            <path d="M1180 980 C 1400 940, 1640 960, 1880 900" stroke-width="1.6"/>
+            <path d="M560 470 L 760 520" stroke-width="2.4"/>
+        </g>
+        <g class="sj sj-risco" data-t="1700" fill="none" stroke="#1c150f" stroke-linecap="round" opacity=".4">
+            <path d="M1300 180 C 1500 230, 1680 210, 1900 260" stroke-width="1.8"/>
+            <path d="M120 1010 C 300 980, 420 1000, 600 960" stroke-width="2"/>
+            <path d="M1700 420 L 1820 600" stroke-width="1.6"/>
+        </g>
+    </svg>
+    <!-- logos das big techs (criadas pelo script, lista BIGTECHS): atravessam a tela e somem -->
+    <div id="bigtechs"></div>
+
+    <!-- #####################################################################
+         CONTEÚDO EDITÁVEL — UM SLIDE POR VEZ
+         Cada bloco tem: cabeçalho (sobrancelha, título, subtítulo) e, quando houver,
+         os elementos de apoio (textos, prints, logos). A ORDEM DOS CABEÇALHOS = ordem dos slides.
+         A posição dos elementos de apoio fica em POS, no <script> (pelo id).
+         Os rótulos dos elementos do fluxograma (nós, caixas) ficam na seção
+         "ELEMENTOS ESTRUTURAIS", lá em cima.
+         ##################################################################### -->
+    <div class="scrim" id="scrim"></div>
+
+    <!-- ==================== SLIDE 00 · CAPA ==================== -->
+    <div class="head" style="width:1300px;top:230px">
+        <p class="kicker">Apresentação de TCC · Jornalismo UFPR</p>
+        <h1 class="title" style="font-size:78px">Como sustentar um jornalismo de qualidade:</h1>
+        <p class="lead" style="font-size:36px;color:var(--ink)">financiamento do jornalismo nativo digital independente no Paraná</p>
+        <p class="byline" style="margin-top:80px;font-size:30px"><b>Giovani Sella</b></p>
+        <p class="byline">Orientadora: <b>Profa. Dra. Myrian Regina Del Vecchio-Lima</b></p>
+    </div>
+
+    <!-- ==================== SLIDE 01 · FLUXOGRAMA RESUMIDO ==================== -->
+    <div class="head" style="width:560px;top:120px">
+        <p class="kicker">Como será apresentada a pesquisa</p>
+        <h2 class="title">Fluxograma resumido</h2>
+        <p class="lead">Essa foi a estrutura da pesquisa.</p>
+    </div>
+    <div class="el apoio jit" id="apoio1" style="width:560px">
+        <ul>
+            <li>Compreender como os veículos jornalísticos NDI no Paraná têm estruturado seu financiamento para garantir a produção de jornalismo de qualidade.</li>
+        </ul>
+    </div>
+
+    <!-- ==================== SLIDE 02 · CONTEXTO (1º estágio) · características ==================== -->
+    <div class="head" style="width:1600px">
+        <p class="kicker">Premissa</p>
+        <h2 class="title">Há um novo tipo de jornalismo</h2>
+    </div>
+    <!-- características: cada uma é um texto de apoio independente (classe "cai": caem na troca para as logos) -->
+    <div class="el apoio palavra cai jit" id="apoio0a">Inspirador</div>
+    <div class="el apoio palavra cai jit" id="apoio0b">Excelência</div>
+    <div class="el apoio palavra cai jit" id="apoio0c">Inovador</div>
+    <div class="el apoio palavra cai jit" id="apoio0d">Contra-hegemônico</div>
+    <div class="el apoio palavra cai jit" id="apoio0e">Posicionado</div>
+
+
+    <!-- ==================== SLIDE 03 · CONTEXTO (2º estágio) · logos dos veículos ====================
+         data-continua: o cabeçalho é o mesmo do slide anterior e fica parado na troca;
+         o texto de apoio do slide 02 (classe "cai") cai para fora da tela e as logos aparecem. -->
+    <div class="head" style="width:1600px" data-continua>
+        <p class="kicker">Premissa</p>
+        <h2 class="title">Há um novo tipo de jornalismo</h2>
+    </div>
+        <div class="el apoio logos" id="logos">
+        <div class="logo jit"><img src="assets/logos/intercept.svg" alt="The Intercept Brasil"></div>
+        <div class="logo jit"><img src="assets/logos/publica.png" alt="Agência Pública"></div>
+        <div class="logo jit"><img src="assets/logos/nucleo.png" alt="Núcleo Jornalismo"></div>
+        <div class="logo jit"><img src="assets/logos/ponte.png" alt="Ponte Jornalismo"></div>
+        <div class="logo jit"><img src="assets/logos/mural.png" alt="Agência Mural"></div>
+        <div class="logo jit"><img src="assets/logos/joio.png" alt="O Joio e o Trigo"></div>
+        <div class="logo jit"><img src="assets/logos/catarinas.svg" alt="Catarinas"></div>
+        <div class="logo jit"><img src="assets/logos/azmina.svg" alt="AzMina"></div>
+        <div class="logo jit"><img src="assets/logos/sumauma.svg" alt="Sumaúma"></div>
+        <div class="logo jit"><img src="assets/logos/infoamazonia.svg" alt="InfoAmazonia"></div>
+        <div class="logo jit"><img src="assets/logos/marcozero.png" alt="Marco Zero Conteúdo"></div>
+        <div class="logo jit"><img src="assets/logos/plural.png" alt="Plural"></div>
+        <div class="logo jit"><img src="assets/logos/lupa.svg" alt="Agência Lupa"></div>
+        <div class="logo jit"><img src="assets/logos/tatu.png" alt="Agência Tatu"></div>
+        <div class="logo jit"><img src="assets/logos/almapreta.jpg" alt="Alma Preta"></div>
+        <div class="logo jit"><img src="assets/logos/aosfatos.png" alt="Aos Fatos"></div>
+        <div class="logo jit"><img src="assets/logos/conquista.png" alt="Conquista Repórter"></div>
+        <div class="logo jit"><img src="assets/logos/cajueira.png" alt="Cajueira"></div>
+        <div class="logo jit"><img src="assets/logos/reporterbrasil.svg" alt="Repórter Brasil"></div>
+    </div>
+
+    <!-- ==================== SLIDE 04 · INÍCIO · Cap. 1 ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 1 · Introdução</p>
+        <h2 class="title">Motivações e gênese da pesquisa</h2>
+        <p class="lead">Essa pesquisa não começou no <b>Pré-TCC</b>, começou antes, bem antes.</p>
+    </div>
+    <div class="el apoio jit" id="apoio2" style="width:560px">
+        <p><b> Vinte.23 </b> + <b>Congresso da Abraji</b></p>
+        <p>Quero fazer isso!</p>
+        <p>Mas como fazem isso?</p>
+    </div>
+
+    <!-- ==================== SLIDE 05 · REFERENCIAL · Cap. 2 ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 2 · Referencial teórico</p>
+        <h2 class="title">Crise no modelo de negócios</h2>
+        <p class="lead">A crise não é no jornalismo, mas sim no <b>modelo de negócios</b> que o sustenta.</p>
+    </div>
+    <div class="el apoio jit" id="apoio3" style="width:1080px">
+        <P>Cadeia de valor da mídia tradicional <link>(Costa, 2014)</link></P>
+        <p>1) <b>produtora de conteúdo</b>; 2) <b>administração</b>;</p>
+        <p>3) <b>comercialização da publicidade</b> e 4) <b>circulação</b></p>
+    </div>
+
+    <!-- ==================== SLIDE 06 · REFERENCIAL · Cap. 2 (cópia do 05: itens 3 e 4 riscados; big techs "sujam" o slide) ==================== -->
+    <div class="head" data-continua>
+        <p class="kicker">Cap. 2 · Referencial teórico</p>
+        <h2 class="title">Crise no modelo de negócios</h2>
+        <p class="lead">A crise não é no jornalismo, mas sim no <b>modelo de negócios</b> que o sustenta.</p>
+    </div>
+    <div class="el apoio jit" id="apoio3_1" data-continua="apoio3" style="width:1080px">
+        <P>Cadeia de valor da mídia tradicional <link>(Costa, 2014)</link></P>
+        <p>1) <b>produtora de conteúdo</b>; 2) <b>administração</b>;</p>
+        <p><s>3) <b>comercialização da publicidade</b> e 4) <b>circulação</b></s></p>
+    </div>
+
+    <!-- ==================== SLIDE 07 · REFERENCIAL · Cap. 2 ==================== -->
+    <div class="head" data-continua>
+        <p class="kicker">Cap. 2 · Referencial teórico</p>
+        <h2 class="title">Crise no modelo de negócios</h2>
+        <p class="lead">A crise não é no jornalismo, mas sim no <b>modelo de negócios</b> que o sustenta.</p>
+    </div>
+    <div class="el apoio jit" id="apoio3_2" style="width:1080px">
+        <p>Os tais <b>“passaralhos”</b>:</p>
+        <p>De janeiro de <b>2012</b> a agosto de <b>2018</b>, ocorreram <b>2.327</b> demissões de jornalistas em redações e <b>7.817</b> demissões totais em empresas de mídia no Brasil. (Volt Data Lab, 2018)</P>
+    </div>
+    <div class="el apoio jit" id="apoio3_3" style="width:1080px">
+        <p>A <b>qualidade do jornalismo caiu</b>, sobretudo em <b>cidades médias e pequenas sem jornal diário</b> (Anderson; Bell; Shirky, 2012).</p>
+    </div>
+
+    <!-- ==================== SLIDE 08 · REFERENCIAL · Cap. 2 · Jornalismo de qualidade ==================== -->
+    <div class="head" style="width:1600px">
+        <p class="kicker">Cap. 2 · Referencial teórico</p>
+        <h2 class="title">O que é jornalismo de qualidade?</h2>
+        <p class="lead">Não há definição acadêmica única. <b>Guerra (2020)</b></p>
+    </div>
+    <div class="el apoio jit" id="apoioQ1" style="width:500px">
+        <p>Ranking Q-Avalia: qualidade exige <b>produção</b> e <b>gestão</b> (Guerra, 2020).</p>
+        <ul>
+            <li>Valores, responsabilidades e diretrizes editoriais</li>
+            <li>Transparência de propriedade e de gestão</li>
+            <li>Instrumentos de controle interno</li>
+            <li>Interação e participação dos usuários</li>
+            <li>Formação para a compreensão crítica das notícias</li>
+        </ul>
+    </div>
+    <div class="el apoio jit" id="apoioQ2" style="width:550px">
+        <p><b>Princípios do jornalismo</b> (alguns dos nove do Project for Excellence in Journalism, em Del Vecchio-Lima; Fiebig, 2017):</p>
+        <ul class="num">
+            <li>(1) Obrigação com a verdade</li>
+            <li>(3) Disciplina da verificação</li>
+            <li>(5) Monitor independente do poder</li>
+            <li>(6) Espaço para a crítica e o compromisso público</li>
+            <li>(9) Liberdade de consciência dos jornalistas</li>
+        </ul>
+    </div>
+
+    <!-- ==================== SLIDE 09 · REFERENCIAL · Cap. 2 ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 2 · Referencial teórico</p>
+        <h2 class="title">Diferenças do jornalismo digital</h2>
+        <p class="lead">Existe um lado bom no ambiente digital! Foi ele que possibilitou o surgimento do <b>nativo digital independente</b>.</p>
+    </div>
+    <div class="el apoio jit" id="apoio3b" style="width:1080px">
+        <p>- Novas narrativas a partir das telas. (Mielniczuk, 2003)</p>
+        <p>- <b>Produções interativas</b>, <b>multimídia</b> e <b>hipertextuais</b>. (Canavilhas, 2014)</p>
+        <p>- Possibilidade de <b><i>vibe coding</i></b>. (Spagnuolo, 2026)</p>
+        <p>- O <b>local físico onde o jornalismo é feito deixou de ser um empecilho</b> para seu conteúdo chegar às pessoas. (Aragão, 2025)</p>
+        <p>- <b>A barreira de entrada no mercado de produção jornalística</b> caiu de forma significativa: equipamentos de captação, edição e publicação tornaram-se acessíveis. A distribuição, instantânea.</p>
+    </div>
+
+    <!-- ==================== SLIDE 10 · REFERENCIAL ==================== -->
+    <div class="head" data-continua>
+        <p class="kicker">Cap. 3 · Referencial teórico</p>
+        <h2 class="title">O jornalismo independente que nasceu digital</h2>
+        <p class="lead">Se nativo digital independente é o objeto da pesquisa, o que é <b>nativo digital independente</b>?</p>
+    </div>
+    <div class="el apoio jit" id="apoio3b_c" data-continua="apoio3b" style="width:1080px">
+        <p>Figaro, Barros e Kinoshita (2019) percebem os <b>novos arranjos de trabalho dos jornalistas</b>.</p>
+        <p>- Surgem na internet;</p>
+        <p>- A partir de <b>2010</b>;</p>
+        <p>- Como um modelo renovado de jornalismo;</p>
+        <p>- Priorizam a <b>produção de qualidade</b>;</p>
+        <p>- Denominam-se <b>independentes</b>/alternativos;</p>
+        <p>- Em suma, buscam <b>produzir de um jeito que não era possível</b> antes nas redações tradicionais.</p>
+    </div>
+
+    <!-- ==================== SLIDE 11 · DEFINIÇÃO DE NDI · Cap. 3.4 ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 3 e 4 · Definição de conceitos</p>
+        <h2 class="title">Nativo Digital Independente</h2>
+        <p class="lead">Então, o que raios é o NDI?</p>
+    </div>
+    <div class="el apoio jit" id="apoio5" style="width:540px">
+        <p><b>Nativo digital:</b> concepção, veiculação e circulação que nunca passaram por outro suporte. (Mielniczuk, 2003)</p>
+    </div>
+    <div class="el apoio jit" id="apoio5b" style="width:560px">
+        <p><b>Independente:</b><span class="borrado"> não é o mesmo que “alternativo” ou “contra-hegemônico”, embora se relacione a eles. A independência é relativa, não binária. (Karppinen; Moe, 2016)</span></p>
+    </div>
+
+    <!-- ==================== SLIDE 12 · REFERENCIAL ==================== -->
+    <div class="head" style="width:1600px">
+        <p class="kicker">Cap. 3 · Referencial teórico</p>
+        <h2 class="title">Ser independente é ser o quê?</h2>
+        <p class="lead">Não há consenso na academia e no mercado sobre o termo.</p>
+    </div>
+    <div class="el apoio jit" id="apoio3b_c_k12" style="width:1080px">
+        <p>- A <b>“independência”</b> como característica definidora depende do contexto em que o termo é usado. (Assis et al., 2017)</p>
+        <p>- Declarar-se independente pode ser também uma estratégia para adquirir credibilidade. (Karppinen; Moe, 2016, p. 107)</p>
+    </div>
+    <div class="el apoio jit" id="apoio3b_k12b" style="width:1080px">
+        <p>Trata-se de um <b>estado relativo</b>, construído na <b>prática cotidiana</b> das redações, na relação com seus <b>financiadores</b>, no compromisso com a <b>transparência</b> e na fidelidade aos <b>princípios editoriais</b> mesmo diante de <b>pressões externas</b>.</p>
+    </div>
+
+    <!-- ==================== SLIDE 13 · EXPERIÊNCIA EMPÍRICA · Cap. 5.2 ==================== -->
+    <div class="head" style="width:800px">
+        <p class="kicker">Cap. 5.2 · Experiência empírica</p>
+        <h2 class="title">Experiência de campo</h2>
+        <p class="lead">Congressos, festivais e estágio.</p>
+    </div>
+    <div class="el apoio jit" id="apoio4" style="width:760px">
+        <p>Experiência de campo <b>contínua e em paralelo</b> a todas as etapas.</p>
+    </div>
+
+    <!-- ==================== SLIDE 14 · DEFINIÇÃO DE NDI · Cap. 3.4 (repetido antes do filtro automático) ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 3.4 · Definição de conceitos</p>
+        <h2 class="title">Nativo Digital Independente</h2>
+        <p class="lead">Do referencial teórico sai o conceito de <b>NDI</b>, ponto de partida do mapeamento.</p>
+    </div>
+    <div class="el apoio jit" id="apoio5_2" style="width:600px">
+        <p>Consideram-se NDI os veículos que correspondem a um conjunto de práticas e características contra-hegemônicas e alternativas, ao mesmo tempo que se desenvolveram em um contexto nativo digital contemporâneo a partir da década de 2010.</p>
+    </div>
+    <div class="el apoio jit" id="apoio5_2b" style="width:600px">
+        <p>Foi preciso fazer escolhas de delimitação conceitual: elas deixam de fora certos veículos e modos de produção que também podem ser chamados de independentes em outros contextos.</p>
+    </div>
+
+    <!-- ==================== SLIDE 15 · REFERENCIAL · Cap. 4 · O que já se pesquisou (tabela) ==================== -->
+    <div class="head" style="width:1600px">
+        <p class="kicker">Cap. 4 · Referencial teórico</p>
+        <h2 class="title">O que já se pesquisou sobre isso</h2>
+        <p class="lead">Existem mapeamentos de <b>independência</b> e de <b>financiamento</b>, mas não os dois juntos nem num <b>recorte territorial</b>.</p>
+    </div>
+    <div class="el apoio tabela jit" id="tab_pesq">
+        <table>
+            <tr><th>Pesquisa</th><th>Recorte e universo</th><th>Limite</th></tr>
+            <tr><td><b>Atlas da Notícia</b><br><small>Projor (Atlas da Notícia, 2026)</small></td><td>Brasil · todos os veículos e produtores de notícias locais; atualizado todo ano</td><td>Não distingue independência nem financiamento (é a base de partida desta pesquisa)</td></tr>
+            <tr><td><b>Mapa do Jornalismo Independente</b><br><small>Agência Pública (2016); Silveira e Ramos (2024)</small></td><td>Brasil · inventário de iniciativas</td><td>Não aprofunda financiamento nem sustentabilidade</td></tr>
+            <tr><td><b>Mapa Cajueira</b><br><small>Silva (2023); Aguiar e Ferro (2023)</small></td><td>Nordeste · 111 iniciativas, 35 estritamente jornalísticas</td><td>Parte da indicação de uma curadoria, não de critérios de independência</td></tr>
+            <tr><td><b>Pesquisa das Associadas da Ajor</b><br><small>Ajor (2026)</small></td><td>Brasil · 90 de 150 associadas; mediana de 4 funcionários e R$ 690 mil/ano</td><td>Universo restrito às associadas</td></tr>
+            <tr><td><b>Projeto Oásis</b><br><small>SembraMedia et al. (2024)</small></td><td>65+ países · 3 mil+ perfis; 164 entrevistas no Brasil</td><td>Amostra por adesão, sem critérios de NDI</td></tr>
+        </table>
+    </div>
+
+    <!-- ==================== SLIDE 16 · REFERENCIAL · Cap. 4 · Macrocategorias de receita (tabela) ==================== -->
+    <div class="head" style="width:1600px">
+        <p class="kicker">Cap. 4 · Referencial teórico</p>
+        <h2 class="title">Como os nativos digitais se financiam</h2>
+        <p class="lead">As cinco <b>macrocategorias de receita</b> do Projeto Oásis (SembraMedia et al., 2024).</p>
+    </div>
+    <div class="el apoio tabela jit" id="tab_rec">
+        <table>
+            <tr><th>Macrocategoria</th><th>Descrição</th></tr>
+            <tr><td><b>Publicidade</b></td><td>Venda direta de espaços publicitários e publicidade programática</td></tr>
+            <tr><td><b>Grants</b></td><td>Subvenções de fundações, organizações filantrópicas e editais privados</td></tr>
+            <tr><td><b>Consultoria</b></td><td>Prestação de serviços de comunicação e capacitação a terceiros</td></tr>
+            <tr><td><b>Venda de conteúdo</b></td><td>Licenciamento, distribuição e comercialização de produções jornalísticas</td></tr>
+            <tr><td><b>Apoio de audiência</b></td><td>Assinaturas, programas de membros, doações e ingressos para eventos</td></tr>
+        </table>
+    </div>
+
+    <!-- ==================== SLIDE 17 · INTRODUÇÃO À PESQUISA QUANTITATIVA (fluxograma resumido) ==================== -->
+    <div class="head" style="width:560px;top:120px">
+        <p class="kicker">Cap. 6 · Pesquisa quantitativa</p>
+        <h2 class="title">Pesquisa quantitativa</h2>
+        <p class="lead">O principal objetivo é o <b>mapeamento de todas as iniciativas NDI do Paraná</b>, para que possam ser entrevistadas na etapa seguinte.</p>
+    </div>
+
+    <!-- ==================== SLIDE 18 · QUANTITATIVA · 6.1 Filtro automático ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 6.1 · Pesquisa quantitativa</p>
+        <h2 class="title">Filtro automático</h2>
+        <p class="lead">O mapeamento de todos os veículos NDI do Paraná parte da base do <b>Atlas da Notícia</b>.</p>
+    </div>
+    <div class="el apoio jit" id="apoio6a" style="width:1050px">
+        <ul>
+            <li>Base: <b>1.695</b> veículos do Paraná registrados no Atlas da Notícia (Projor), extraídos pela API com um script em Python</li>
+            <li>Mantidos só os de suporte “online”: <b>738</b></li>
+            <li>Mantidos só os classificados como “ativos”: <b>653</b></li>
+            <li>Retirados os que têm “Blog”, “FM”, “Rádio” ou “TV” no nome (iniciativas pessoais ou vinculadas a rádio/TV): <b>547</b></li>
+        </ul>
+    </div>
+
+    <!-- ==================== SLIDE 19 · QUANTITATIVA · 6.2 Exclusão de veículos ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 6.2 · Pesquisa quantitativa</p>
+        <h2 class="title">Exclusão de veículos</h2>
+        <p class="lead">Avaliação manual: seguem só os veículos que são <b>nativos digitais</b> e estão em atividade.</p>
+    </div>
+    <div class="el apoio jit" id="apoio6b" style="width:1050px">
+        <p>Site de cada veículo acessado e analisado, com o <b>endereço oficial atualizado ou encontrado</b>. Bastava um critério para excluir; seguiram <b>168</b> dos 547.</p>
+        <ul>
+            <li>A) não é jornal, é blog pessoal ou não é do Paraná: <b>37</b></li>
+            <li>B) vinculado a TV, rádio ou conglomerado: <b>98</b></li>
+            <li>C) não é nativo digital (versão digital de impresso): <b>96</b></li>
+            <li>D) não possui site ou está inativo: <b>141</b></li>
+        </ul>
+    </div>
+
+    <!-- ==================== SLIDE 20 · QUANTITATIVA · 6.3 Seleção das matérias ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 6.3 · Pesquisa quantitativa</p>
+        <h2 class="title">Seleção das matérias</h2>
+        <p class="lead">A avaliação recai sobre a <b>produção</b> dos veículos, não só sobre a autodefinição.</p>
+    </div>
+    <div class="el apoio jit" id="apoio6c" style="width:1050px">
+        <ul>
+            <li>As <b>10 primeiras matérias</b> da página inicial de cada site: as que o leitor encontra primeiro e que o veículo considera mais relevantes</li>
+            <li>Ferramenta <b>semiautomática</b> (navegador baseado no Chromium): o pesquisador identifica visualmente as matérias e as registra</li>
+            <li><b>1.676 matérias</b> dos 168 veículos baixadas em HTML</li>
+        </ul>
+    </div>
+
+    <!-- ==================== SLIDE 21 · QUANTITATIVA · 6.3 Ferramenta de seleção (prints) ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 6.3 · Pesquisa quantitativa</p>
+        <h2 class="title">Ferramenta de seleção</h2>
+        <p class="lead">Navegador baseado no Chromium, construído com ajuda do Claude: abre os sites um a um e <b>registra os links</b> escolhidos.</p>
+    </div>
+    <div class="el apoio prints jit" id="apoio6c2">
+        <figure><img src="assets/ferramenta-selecao-1.png" alt="Ferramenta de seleção: painel ao abrir o site"><figcaption>Ao abrir cada site, o painel mostra o veículo e o contador (0/10 links)</figcaption></figure>
+        <figure><img src="assets/ferramenta-selecao-2.png" alt="Ferramenta de seleção: links registrados"><figcaption>Shift + clique registra a matéria: ela é numerada na página e listada no painel</figcaption></figure>
+        <figure><img src="assets/ferramenta-selecao-3.png" alt="Ferramenta de seleção: 10 links"><figcaption>Com 10 links, a seleção é confirmada e a ferramenta abre o próximo veículo</figcaption></figure>
+    </div>
+    <!-- botão: abre a demonstração da ferramenta numa aba nova (demos/, só front-end) -->
+    <div class="el apoio botao-demo jit" id="demo_sel"><button type="button" data-demo="selecao">▶ Abrir a ferramenta (demonstração)</button></div>
+
+    <!-- ==================== SLIDE 22 · QUANTITATIVA · 6.4 Exclusão pela produção ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 6.4 · Pesquisa quantitativa</p>
+        <h2 class="title">Exclusão pela produção</h2>
+        <p class="lead">O veículo precisa produzir <b>conteúdo original</b>, com apuração e redação próprias.</p>
+    </div>
+    <div class="el apoio jit" id="apoio6d" style="width:1050px">
+        <p>Critérios de exclusão aplicados às matérias (originalidade):</p>
+        <ul>
+            <li>E) release ou agência, sem apuração própria (>= 50%): <b>402</b></li>
+            <li>F) reprodução de outro veículo, com fonte (>= 2): <b>63</b></li>
+            <li>G) reprodução sem indicação de fonte (>= 1): <b>52</b></li>
+        </ul>
+    </div>
+
+    <!-- ==================== SLIDE 23 · QUANTITATIVA · 6.4 Ferramenta de classificação (prints) ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 6.4 · Pesquisa quantitativa</p>
+        <h2 class="title">Ferramenta de classificação</h2>
+        <p class="lead">Abre cada matéria baixada para o pesquisador classificar; a comparação de originalidade é <b>só uma sugestão</b>.</p>
+    </div>
+    <div class="el apoio prints jit" id="apoio6d2">
+        <figure><img src="assets/ferramenta-classificacao-1.png" alt="Ferramenta de classificação: comparação automática"><figcaption>Comparação automática com as matérias baixadas (aqui, 95%: copiado)</figcaption></figure>
+        <figure><img src="assets/ferramenta-classificacao-2.png" alt="Ferramenta de classificação: data de publicação"><figcaption>Data e hora de publicação, que muitas vezes só aparecem no HTML da página</figcaption></figure>
+        <figure><img src="assets/ferramenta-classificacao-3.png" alt="Ferramenta de classificação: texto inédito"><figcaption>A comparação é só sugestão visual: a classificação é sempre do pesquisador</figcaption></figure>
+    </div>
+    <!-- botão: abre a demonstração da ferramenta numa aba nova (demos/, só front-end) -->
+    <div class="el apoio botao-demo jit" id="demo_cla"><button type="button" data-demo="classificacao">▶ Abrir a ferramenta (demonstração)</button></div>
+
+    <!-- ==================== SLIDE 24 · QUANTITATIVA · 6.4 Resultado da exclusão pela produção ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 6.4 · Pesquisa quantitativa</p>
+        <h2 class="title">Resultado da exclusão</h2>
+        <p class="lead">Depois da avaliação de <b>originalidade</b> das matérias:</p>
+    </div>
+    <div class="el apoio jit" id="apoio6d_k28" style="width:1050px">
+        <p>Só <b>288</b> das 805 matérias avaliadas eram originais. Restaram <b>19</b> veículos.</p>
+    </div>
+
+    <!-- ==================== SLIDE 25 · QUANTITATIVA · 6.4 Filtro de inclusão ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 6.4 · Pesquisa quantitativa</p>
+        <h2 class="title">Filtro de inclusão</h2>
+        <p class="lead">Por fim, a <b>independência</b>: causa, jornalismo de excelência ou conteúdo contra-hegemônico.</p>
+    </div>
+    <div class="el apoio jit" id="apoio6e" style="width:1050px">
+        <p>Critérios de inclusão (independência):</p>
+        <ul>
+            <li>H) defende uma causa específica</li>
+            <li>I) defende o jornalismo de excelência e descreve como o faz</li>
+            <li>J) ao menos uma matéria da capa com caráter contra-hegemônico (4 de 103 avaliadas)</li>
+        </ul>
+        <p>Portal Verdade excluído (veículo de sindicatos). Resultado: <b>9 NDI</b> no Paraná.</p>
+    </div>
+
+    <!-- ==================== SLIDE 26 · QUANTITATIVA · 6.5 Resultado: os 9 veículos NDI ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 6.5 · Pesquisa quantitativa</p>
+        <h2 class="title">Resultado: 9 veículos NDI</h2>
+        <p class="lead">A lista final do mapeamento dos <b>nativos digitais independentes</b> do Paraná.</p>
+    </div>
+    <!-- lista logo abaixo da caixa da pesquisa quantitativa (os 5 processos continuam visíveis) -->
+    <div class="el apoio lista-ndi" id="lista9">
+        <ul>
+            <li><b>Contraponto</b><span class="cid">Curitiba</span></li>
+            <li><b>Livre.jor</b><span class="cid">Curitiba</span></li>
+            <li><b>Plural</b><span class="cid">Curitiba</span></li>
+            <li><b>H2Foz</b><span class="cid">Foz do Iguaçu</span></li>
+            <li><b>Fronteira Livre</b><span class="cid">Foz do Iguaçu</span></li>
+            <li><b>Rede Lume</b><span class="cid">Londrina</span></li>
+            <li><b>Clevelândia Online</b><span class="cid">Clevelândia</span></li>
+            <li><b>Portal RSN</b><span class="cid">Guarapuava</span></li>
+            <li><b>Portal Verdades</b><span class="cid">Pato Branco</span></li>
+        </ul>
+    </div>
+
+    <!-- ==================== SLIDE 27 · QUALITATIVA · Cap. 7 · Entrevistas semiestruturadas ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 7 · Pesquisa qualitativa</p>
+        <h2 class="title">Entrevistas semiestruturadas</h2>
+        <p class="lead">Roteiro em <b>seis blocos</b>; transcrição com o <b>aTrain</b>.</p>
+    </div>
+    <div class="el apoio jit" id="apoio7" style="width:880px">
+        <p><b>Blocos da entrevista</b></p>
+        <ul class="num">
+            <li>1. Perfil e história do veículo</li>
+            <li>2. Estrutura organizacional</li>
+            <li>3. Financiamento e sustentabilidade</li>
+            <li>4. Liberdade editorial e independência</li>
+            <li>5. Relação com o ecossistema NDI</li>
+            <li>6. Perspectivas futuras</li>
+        </ul>
+        <p>Seis entrevistas: cinco na iniciação científica (IC), uma nesta pesquisa.</p>
+    </div>
+
+    <!-- ==================== SLIDE 28 · QUALITATIVA · Cap. 7 · Veículos entrevistados ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 7 · Pesquisa qualitativa</p>
+        <h2 class="title">Veículos entrevistados</h2>
+        <p class="lead"><b>6 dos 9</b> NDI do mapeamento foram entrevistados.</p>
+    </div>
+    <div class="el apoio tabela jit" id="tab_entr">
+        <table>
+            <tr><th>Veículo</th><th>Entrevistados e função</th><th>Entrevista</th></tr>
+            <tr><td><b>Fronteira Livre</b><br><small>Foz do Iguaçu</small></td><td>Amilton Farias (fundador) e Steve Rodríguez (repórter)</td><td>17/08/2026 <small>· IC</small></td></tr>
+            <tr><td><b>H2Foz</b><br><small>Foz do Iguaçu</small></td><td>Alexandre Palmar (cofundador)</td><td>24/08/2026 <small>· IC</small></td></tr>
+            <tr><td><b>Livre.jor</b><br><small>Curitiba</small></td><td>José Lázaro Barro Jr. (cofundador)</td><td>15/08/2026 <small>· IC</small></td></tr>
+            <tr><td><b>Plural</b><br><small>Curitiba</small></td><td>Rosiane Freitas (cofundadora)</td><td>17/08/2026 <small>· IC</small></td></tr>
+            <tr><td><b>Portal Rede Sul de Notícias</b><br><small>Guarapuava</small></td><td>Cristina Esteche (fundadora)</td><td>18/11/2026 <small>· nesta pesquisa</small></td></tr>
+            <tr><td><b>Rede Lume de Jornalistas</b><br><small>Londrina</small></td><td>Cecília França e Nelson Bortolin (fundadores)</td><td>17/08/2026 <small>· IC</small></td></tr>
+        </table>
+        <p class="sem-entr">Sem entrevista: <b>Clevelândia Online</b> (negou) · <b>Contraponto</b> e <b>Portal Verdades</b> (não responderam)</p>
+    </div>
+
+    <!-- ==================== SLIDE 29 · QUALITATIVA · Cap. 7 · Análise de conteúdo ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 7 · Pesquisa qualitativa</p>
+        <h2 class="title">Análise de conteúdo</h2>
+        <p class="lead">Etapas de <b>Bardin</b> aplicadas às transcrições.</p>
+    </div>
+    <div class="el apoio jit" id="apoio7c" style="width:620px">
+        <p><b>Categorias de análise</b></p>
+        <ul class="num">
+            <li>1. Perfil e história do veículo</li>
+            <li>2. Estrutura organizacional</li>
+            <li>3. Financiamento e sustentabilidade</li>
+            <li>4. Liberdade editorial e independência</li>
+            <li>5. Relação com o ecossistema NDI</li>
+            <li>6. Perspectivas futuras</li>
+        </ul>
+    </div>
+
+    <!-- ==================== SLIDE 30 · QUALITATIVA · Cap. 7 · Ferramenta de codificação (prints) ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 7 · Pesquisa qualitativa</p>
+        <h2 class="title">Mais uma ferramenta criada</h2>
+        <p class="lead">Codificação das transcrições do aTrain, no navegador: <b>nenhum dado sai do computador</b>.</p>
+    </div>
+    <div class="el apoio prints jit" id="apoio7d">
+        <!-- data-leg = legenda que aparece só com o print ampliado -->
+        <figure><span class="aba">Aba 1</span><img src="assets/ferramenta-codificacao-1.png" alt="Ferramenta de codificação: entrevistas carregadas" data-leg="Aba 1: cada entrevista entra com o JSON do aTrain e o áudio"></figure>
+        <figure><span class="aba">Aba 2</span><img src="assets/ferramenta-codificacao-2.png" alt="Ferramenta de codificação: avaliação" data-leg="Aba 2: o pesquisador seleciona as frases e aplica as tags, ouvindo o áudio"></figure>
+        <figure><span class="aba">Aba 3</span><img src="assets/ferramenta-codificacao-3.png" alt="Ferramenta de codificação: visualização por tag" data-leg="Aba 3: trechos reunidos por tag, exportáveis em CSV"></figure>
+    </div>
+
+    <!-- ==================== SLIDE 31 · QUALITATIVA · Cap. 7 · Inferências (cópia do 30, sem os prints) ==================== -->
+    <div class="head">
+        <p class="kicker">Cap. 7 · Pesquisa qualitativa</p>
+        <h2 class="title">Inferências</h2>
+    </div>
+    <div class="el apoio jit" id="apoio7e" style="width:790px">
+        <p>A etapa final da AC é a <b>síntese dos resultados</b>, <b>inferências</b> e <b>interpretação</b> do que foi feito até o momento. A apresentação dos resultados faz diálogo direto com os <b>referenciais teóricos</b> e <b>experiências empíricas</b> do autor, trazendo resultados que dialogam com o <b>conteúdo manifesto</b> e o <b>conteúdo latente</b> das mensagens.</p>
+    </div>
+
+    <!-- ==================== SLIDE 32 · ANÁLISE GERAL DOS RESULTADOS · Cap. 8 ==================== -->
+    <div class="head" style="width:1150px">
+        <p class="kicker">Cap. 8 · Conclusão e resultados</p>
+        <h2 class="title">Análise geral dos resultados</h2>
+        <p class="lead">Mapeamento, entrevistas e experiência empírica se encontram na análise final.</p>
+    </div>
+    <div class="el apoio res jit" id="apoio8">
+        <ul class="num">
+            <li>1. Trajetória do veículo e seus fundadores</li>
+            <li>2. Formas recorrentes de receita e despesa</li>
+            <li>3. Independência, transparência e linha editorial</li>
+            <li>4. Estrutura humana e produtiva</li>
+            <li>5. Relações com o ecossistema NDI e leitores</li>
+            <li>Resultados e conclusão</li>
+        </ul>
+    </div>
+
+    <!-- ==================== SLIDE 33 · RESULTADOS · Cap. 8 · Trajetória ==================== -->
+    <div class="head" style="width:1150px">
+        <p class="kicker">Cap. 8 · Resultados</p>
+        <h2 class="title">Trajetória do veículo e seus fundadores</h2>
+    </div>
+    <div class="el apoio res jit" id="res1">
+        <ul>
+            <li><b>Plural</b>, <b>Livre.jor</b> e <b>Rede Lume</b> nasceram da frustração com a imprensa tradicional e dos “passaralhos” de 2010; o <b>H2Foz</b> (2003) se reestruturou na mesma época.</li>
+            <li><b>Fronteira Livre</b>: carência local de notícias (de agenda cultural a portal, em 2013).</li>
+            <li><b>Portal RSN</b>: anterior a 2000, é a origem mais próxima do jornalismo local tradicional.</li>
+            <li>Fora RSN e Fronteira Livre, todos os fundadores passaram pela <b>Folha de Londrina</b> e pela <b>Gazeta do Povo</b>.</li>
+        </ul>
+    </div>
+
+    <!-- ==================== SLIDE 34 · RESULTADOS · Cap. 8 · Receita e despesa ==================== -->
+    <div class="head" style="width:1150px">
+        <p class="kicker">Cap. 8 · Resultados</p>
+        <h2 class="title">Formas recorrentes de receita e despesa</h2>
+    </div>
+    <div class="el apoio res jit" id="res2">
+        <ul>
+            <li><b>Publicidade</b> em 4 dos 6 veículos; onde existe, é a maior fatia da receita.</li>
+            <li><b>Grants</b> têm pouco peso. <b>Big techs</b> pagam a 4 dos 6 (H2Foz: cerca de 20% da receita vem do Google).</li>
+            <li>Só a Livre.jor <b>vende conteúdo</b> exclusivo; <b>consultoria</b> em 3; <b>leitores</b> com peso desigual (no Plural, 2ª maior fonte).</li>
+            <li>Maior despesa: <b>profissionais</b>, depois infraestrutura digital. Só o H2Foz tem <b>transparência</b> de receita.</li>
+        </ul>
+    </div>
+
+    <!-- ==================== SLIDE 35 · RESULTADOS · Cap. 8 · Independência ==================== -->
+    <div class="head" style="width:1150px">
+        <p class="kicker">Cap. 8 · Resultados</p>
+        <h2 class="title">Independência, transparência e linha editorial</h2>
+    </div>
+    <div class="el apoio res jit" id="res3">
+        <ul>
+            <li>4 se declaram <b>independentes</b>; Portal RSN e Livre.jor não usam o termo, por motivos opostos.</li>
+            <li><b>H2Foz</b> e <b>Portal RSN</b> admitem deixar de publicar críticas para manter verbas; os outros 4 negam.</li>
+            <li>Linha editorial pela <b>causa</b> (Rede Lume, Fronteira Livre), pelo <b>território</b> (Plural, H2Foz, RSN) ou pela <b>forma de apurar</b> (Livre.jor).</li>
+        </ul>
+    </div>
+
+    <!-- ==================== SLIDE 36 · RESULTADOS · Cap. 8 · Estrutura ==================== -->
+    <div class="head" style="width:1150px">
+        <p class="kicker">Cap. 8 · Resultados</p>
+        <h2 class="title">Estrutura humana e produtiva</h2>
+    </div>
+    <div class="el apoio res jit" id="res4">
+        <ul>
+            <li><b>Portal RSN</b>: o mais próximo do jornalismo hegemônico. <b>H2Foz</b> e <b>Livre.jor</b>: os mais disruptivos.</li>
+            <li>Em todos: <b>diálogo horizontal</b> (ou a busca dele) e <b>acúmulo de funções</b>.</li>
+            <li>Redações de <b>2</b> (Rede Lume) a <b>12</b> pessoas (H2Foz, Plural). Só o Plural tem alguém dedicado à <b>captação</b>.</li>
+        </ul>
+    </div>
+
+    <!-- ==================== SLIDE 37 · RESULTADOS · Cap. 8 · Ecossistema e leitores ==================== -->
+    <div class="head" style="width:1150px">
+        <p class="kicker">Cap. 8 · Resultados</p>
+        <h2 class="title">Relações com o ecossistema NDI e leitores</h2>
+    </div>
+    <div class="el apoio res jit" id="res5">
+        <ul>
+            <li><b>Leitores como fonte de pautas</b> em 4 dos 6; só o H2Foz tem canal estruturado.</li>
+            <li>O <b>público</b> teve papel na fundação de 4 dos 6 (Plural: R$ 14 mil/mês no Catarse).</li>
+            <li><b>Ajor</b>: Plural, H2Foz e Rede Lume. A Livre.jor fica fora pelo financiamento de big techs; o RSN desconhece as entidades.</li>
+        </ul>
+    </div>
+
+    <!-- ==================== SLIDE 38 · RESULTADOS · Cap. 8 · Conclusão: veículos ==================== -->
+    <div class="head" style="width:1150px">
+        <p class="kicker">Cap. 8 · Resultados</p>
+        <h2 class="title">Resultados e conclusão</h2>
+    </div>
+    <div class="el apoio res jit" id="res6">
+        <ul>
+            <li>Dois grupos: veículos com profissionais <b>dedicados</b> (H2Foz, RSN, Plural) e com profissionais que têm <b>outros trabalhos</b> (Rede Lume, Livre.jor).</li>
+            <li>Nos dedicados, a <b>publicidade</b> é a principal fonte.</li>
+            <li>Nenhum tem <b>reserva</b> para mais que alguns meses.</li>
+            <li>A <b>trajetória dos fundadores</b> molda a linha editorial e a estrutura.</li>
+            <li>Todos são limitados pelas <b>finanças</b>, e todos declaram buscar <b>qualidade</b>.</li>
+        </ul>
+    </div>
+
+    <!-- ==================== SLIDE 39 · RESULTADOS · Cap. 8 · Conclusão: metodologia ==================== -->
+    <div class="head" style="width:1150px">
+        <p class="kicker">Cap. 8 · Resultados</p>
+        <h2 class="title">Resultados e conclusão</h2>
+    </div>
+    <div class="el apoio res jit" id="res7">
+        <ul>
+            <li>O mapeamento é uma <b>“régua”</b> de critérios reprodutíveis; 10 produções por veículo é uma <b>amostra pequena</b>.</li>
+            <li>A qualitativa <b>validou a teoria</b>; um <b>questionário objetivo</b> e perguntas reformuladas a enriqueceriam.</li>
+            <li><b>IA</b> usada com controle total dos dados.</li>
+            <li>Avanço: a <b>delimitação conceitual do NDI</b>.</li>
+        </ul>
+    </div>
+
+    <!-- ==================== SLIDE 40 · AGRADECIMENTO ==================== -->
+    <div class="head" style="width:1200px;top:300px">
+        <p class="kicker">Banca de TCC · Jornalismo UFPR</p>
+        <h2 class="title" style="font-size:96px">Agradeço a atenção!</h2>
+        <p class="lead">Como sustentar um jornalismo de qualidade: financiamento do jornalismo nativo digital independente no Paraná</p>
+        <p class="byline" style="margin-top:60px;font-size:30px"><b>Giovani Sella</b></p>
+        <p class="byline">Orientadora: <b>Profa. Dra. Myrian Regina Del Vecchio-Lima</b></p>
+    </div>
+
+    <img class="giovani" id="giovani" src="assets/giovani.webp" alt="Giovani Sella" style="left:1440px;top:250px;height:830px">
+    <p class="pageno" id="pageno"></p>
+
+</main>
+</div>
+
+<script>
+/* =====================================================================
+   POSIÇÕES: canto superior esquerdo de cada elemento, por slide.
+   Slide sem posição definida: o elemento fica 1300 px abaixo (antes de aparecer)
+   ou 1300 px acima (depois de sair). Assim tudo entra por baixo e sai por cima.
+   ===================================================================== */
+const POS = {
+    // slide 2: características (1º estágio do contexto), cada uma num adesivo
+    apoio0a: { 2: [160, 380] },
+    apoio0b: { 2: [760, 450] },
+    apoio0c: { 2: [1320, 380] },
+    apoio0d: { 2: [380, 680] },
+    apoio0e: { 2: [1080, 730] },
+    logos:   { 3: [120, 335] },      // slide 3: logos dos veículos (2º estágio do contexto)
+
+    ov:      { 1: [760, 40], 2: [760, -1260] },   // 14 e 16: no lugar, mas oculto (zoom)
+    apoio1:  { 1: [120, 560] },
+
+    mot:     { 4: [180, 470] },
+    ic:      { 4: [760, 470] },
+    art:     { 4: [1340, 470] },
+    inicio:  { 4: [820, 800], 5: [820, -260], 6: [820, -260], 7: [820, -260], 8: [820, -260], 9: [820, -260], 10: [820, -260], 12: [820, -260], 15: [820, -260], 16: [820, -260], 17: [680, 0] },
+    apoio2:  { 4: [180, 760] },
+
+    // L do referencial (um elemento só).
+    // L parado: slides 5–10 (cap. 2 e 3) e 13 (cap. 4, o fluxograma "volta"). Slide 11: só a barra visível; 12 e 14+: na borda.
+    // Na borda = barra acima do quadro, só a coluna "Consulta contínua" visível.
+    ref:     { 5: [300, 360], 6: [300, 360], 7: [300, 360], 8: [300, 360], 9: [300, 420], 10: [300, 420], 11: [-50, -130], 12: [300, 420], 13: [-210, 350], 14: [-50, -130], 15: [300, 335], 16: [300, 360], 17: [0, 156], 18: [-50, -130], 19: [-50, -130], 20: [-50, -130], 21: [-50, -130], 22: [-50, -130], 23: [-50, -130], 24: [-50, -130], 25: [-50, -130], 26: [-50, -130], 27: [-50, -130], 28: [-50, -130], 29: [-50, -130], 30: [-50, -130], 31: [-50, -130], 32: [-50, -130], 33: [-50, -130], 34: [-50, -130], 35: [-50, -130], 36: [-50, -130], 37: [-50, -130], 38: [-50, -130], 39: [-50, -130], 40: [-50, -1900] },   // agradecimento: sai inteiro por cima (a coluna é longa)
+    apoio3:  { 5: [470, 540] },      // cap. 2
+    apoio3_1:{ 6: [470, 540] },      // cap. 2 (cópia do 05 com itens 3 e 4 riscados)
+    apoio3_2:{ 7: [470, 540] },      // cap. 2 (continuação, "Passaralhos")
+    apoio3_3:{ 7: [470, 800] },      // cap. 2, slide 7: queda da qualidade (Anderson; Bell; Shirky, 2012)
+    apoioQ1: { 8: [470, 500] },      // jornalismo de qualidade: Guerra (2020)
+    apoioQ2: { 8: [990, 500] },      // jornalismo de qualidade: 9 princípios
+    apoio3b: { 9: [470, 600] },      // cap. 3
+    apoio3b_c:{ 10: [470, 600] },      // cópia (slide 10)
+    apoio3b_c_k12:{ 12: [470, 600] },      // cópia do slide 10
+    tab_pesq:{ 15: [480, 478] },      // tabela: o que já se pesquisou
+    tab_rec: { 16: [480, 505] },      // tabela: macrocategorias de receita (Oásis)
+    apoio3b_k12b:{ 12: [470, 825] },   // slide 12: "estado relativo…"
+
+    emp:     { 0: [2100, 330], 3: [2100, 330], 4: [2100, 330], 5: [2100, 330], 6: [2100, 330], 7: [2100, 330], 8: [2100, 330], 9: [2100, 330], 10: [2100, 330], 11: [1830, -620], 12: [2100, 330], 13: [1300, 480], 14: [1830, -620], 15: [2100, 330], 16: [2100, 330], 17: [1530, 156], 18: [1830, -620], 19: [1830, -620], 20: [1830, -620], 21: [1830, -620], 22: [1830, -620], 23: [1830, -620], 24: [1830, -620], 25: [1830, -620], 26: [1830, -620], 27: [1830, -620], 28: [1830, -620], 29: [1830, -620], 30: [1830, -620], 31: [1830, -620], 32: [1830, -620], 33: [1830, -620], 34: [1830, -620], 35: [1830, -620], 36: [1830, -620], 37: [1830, -620], 38: [1830, -620], 39: [1830, -620] },
+    apoio4:  { 13: [140, 560] },
+
+    ndi:     { 11: [460, 520], 12: [460, 1820], 13: [460, 1820], 14: [460, 370], 15: [460, 1820], 16: [460, 1820], 17: [320, 316], 18: [460, -780] },   // 13: sai por baixo (fluxo volta); 14: volta; 15+: acima do quadro
+    apoio5:  { 11: [560, 720] },     // NDI: nativo digital
+    apoio5b: { 11: [1130, 720] },    // NDI: independente
+    apoio5_2:{ 14: [330, 600] },     // NDI (2ª vez): definição usada
+    apoio5_2b:{ 14: [990, 600] },   // NDI (2ª vez): delimitação conceitual
+
+    // pesquisa quantitativa: caixa parada nos slides 14–20; muda só o texto/prints e o processo em destaque
+    quant:   { 12: [310, 2000], 15: [310, 2000], 16: [310, 2000], 17: [170, 506], 18: [310, 700], 19: [310, 700], 20: [310, 700], 21: [310, 700], 22: [310, 700], 23: [310, 700], 24: [310, 700], 25: [310, 700], 26: [310, 360] },
+    apoio6a: { 18: [560, 340] },
+    apoio6b: { 19: [560, 340] },
+    apoio6c: { 20: [560, 340] },
+    apoio6c2:{ 21: [490, 335] },     // prints da ferramenta de seleção
+    demo_sel:{ 21: [1340, 140] },    // botão da demonstração (seleção)
+    apoio6d: { 22: [560, 340] },
+    apoio6d_k28:{ 24: [560, 340] },      // cópia do slide 23
+    apoio6d2:{ 23: [490, 335] },     // prints da ferramenta de classificação
+    demo_cla:{ 23: [1340, 140] },    // botão da demonstração (classificação)
+    apoio6e: { 25: [560, 340] },
+    lista9:  { 26: [310, 730] },     // lista dos 9 NDI, logo abaixo da caixa da quantitativa
+
+    qual:    { 12: [310, 1670], 15: [310, 1670], 16: [310, 1670], 17: [170, 876], 18: [310, 1670], 24: [310, 1670], 26: [310, 1670], 27: [310, 380], 28: [310, -170], 29: [310, -825], 30: [310, -825], 31: [310, -825] },   // 27+: caixa expandida, sobe a cada slide (passa atrás do cabeçalho: exceção autorizada)
+    apoio7:  { 27: [700, 450] },      // blocos da entrevista: topo alinhado ao do Planejamento (coluna da direita da caixa)
+    tab_entr:{ 28: [700, 360] },      // tabela dos veículos: topo alinhado ao da Aplicação
+    apoio7c: { 29: [820, 395] },      // categorias de análise: dentro do bloco pontilhado
+    apoio7d: { 30: [780, 440] },      // mais à direita: folga para o fluxograma      // prints da ferramenta de codificação: dentro do bloco pontilhado
+    apoio7e: { 31: [780, 420] },      // texto das inferências: dentro do bloco pontilhado, no lugar dos prints
+
+    analise: { 12: [300, 1820], 15: [300, 1820], 16: [300, 1820], 17: [320, 1606], 18: [300, 1820], 24: [300, 1820], 26: [300, 1820], 32: [300, 520], 33: [300, 330], 34: [300, 330], 35: [300, 330], 36: [300, 330], 37: [300, 330], 38: [300, 330], 39: [300, 330] },   // 33–39: Análise + texto centralizados na tela
+    fim:     { 12: [660, 2100], 15: [660, 2100], 16: [660, 2100], 17: [680, 1796], 18: [660, 2100], 24: [660, 2100], 26: [660, 2100], 32: [660, 1200], 33: [660, 1200], 34: [660, 1200], 35: [660, 1200], 36: [660, 1200], 37: [660, 1200], 38: [660, 1200], 39: [660, 1200], 40: [660, 120] },   // 32: abaixo do quadro (oculto), a seta desce até a borda;   // 40: Fim no alto, acima do agradecimento, com a seta vindo de cima
+    apoio8:  { 32: [300, 700] },      // roteiro dos resultados (2 colunas, uma de cada lado da seta)
+    res1:    { 33: [300, 510] }, res2: { 34: [300, 510] }, res3: { 35: [300, 510] }, res4: { 36: [300, 510] },
+    res5:    { 37: [300, 510] }, res6: { 38: [300, 510] }, res7: { 39: [300, 510] },
+};
+
+/* Configuração por slide (na mesma ordem dos cabeçalhos) */
+const SLIDES = [
+    {},                       // capa
+    {},                       // 01 visão geral
+    {},                       // 02 contexto, 1º estágio: características
+    {},                       // 03 contexto, 2º estágio: logos (o título fica parado)
+    { scrim: true },          // 04 início (cap. 1)
+    { scrim: true },          // 05 referencial: cap. 2
+    { scrim: true },          // 06 referencial: cap. 2, cópia com itens 3 e 4 riscados (big techs entram)
+    { scrim: true },          // 07 referencial: cap. 2 (continuação: "Passaralhos")
+    { scrim: true },          // 08 referencial: cap. 2, jornalismo de qualidade
+    { scrim: true },          // 09 referencial: cap. 3
+    { scrim: true },          // 10 cópia do 09
+    { scrim: true },          // 11 conceito
+    { scrim: true },          // 12 cópia do 10
+    { scrim: true },          // 13 empírica
+    { scrim: true },          // 14 conceito (repetido antes do filtro automático)
+    { scrim: true },          // 15 cópia do 12
+    { scrim: true },          // 16 cópia do 15
+    {},                       // 17 introdução à pesquisa quantitativa (fluxograma resumido, quantitativa em destaque)
+    { scrim: true },          // 18 quantitativa 6.1 filtro automático
+    { scrim: true },          // 19 quantitativa 6.2 exclusão manual de veículos
+    { scrim: true },          // 20 quantitativa 6.3 seleção das matérias
+    { scrim: true },          // 21 quantitativa 6.3 ferramenta de seleção (prints)
+    { scrim: true },          // 22 quantitativa 6.4 exclusão pela produção
+    { scrim: true },          // 23 quantitativa 6.4 ferramenta de classificação (prints)
+    { scrim: true },          // 24 cópia do 23
+    { scrim: true },          // 25 quantitativa 6.4 filtro de inclusão
+    { scrim: true },          // 26 quantitativa 6.5 resultado: lista dos 9 NDI
+    { scrim: true },          // 27 qualitativa: entrevistas semiestruturadas
+    { scrim: true },          // 28 qualitativa: veículos entrevistados
+    { scrim: true },          // 29 qualitativa: análise de conteúdo (Bardin)
+    { scrim: true },          // 30 qualitativa: ferramenta de codificação (prints)
+    { scrim: true },          // 31 qualitativa: inferências (cópia do 30 sem os prints)
+    { scrim: true },          // 32 resultados: análise geral (roteiro)
+    { scrim: true },          // 33 resultados: trajetória
+    { scrim: true },          // 34 resultados: receita e despesa
+    { scrim: true },          // 35 resultados: independência e linha editorial
+    { scrim: true },          // 36 resultados: estrutura humana e produtiva
+    { scrim: true },          // 37 resultados: ecossistema NDI e leitores
+    { scrim: true },          // 38 resultados e conclusão: veículos
+    { scrim: true },          // 39 resultados e conclusão: metodologia
+    { giovani: true },        // 40 agradecimento (único slide com o Giovani)
+];
+
+/* =====================================================================
+   SETAS: [de, lado, fração] → [para, lado, fração]
+   lado: t (topo), b (base), l (esquerda), r (direita); fração ao longo do lado (0–1)
+   r: "slide:ordem" = em que slides a seta faz parte do trajeto (desenho + ponto)
+   v: em que slides ela pode aparecer (padrão: sempre, se uma das pontas estiver no quadro)
+   bend: onde a seta faz a curva — 's' perto da origem, 'e' perto do destino, padrão no meio
+   loop: para setas de volta (topo→topo), quanto sobem
+   ===================================================================== */
+const ARROWS = [
+    // visão geral
+    { f: ['o-inicio', 'b'], t: ['o-bar', 't', .579], r: '1:1' },
+    { f: ['o-bar', 'b', .579], t: ['o-ndi', 't'], r: '1:2' },
+    { f: ['o-ndi', 'b'], t: ['o-quant', 't'], r: '1:3' },
+    { f: ['o-quant', 'b'], t: ['o-qual', 't'], r: '1:4' },
+    { f: ['o-qual', 'b'], t: ['o-analise', 't'], r: '1:5' },
+    { f: ['o-analise', 'b'], t: ['o-fim', 't'], r: '1:6' },
+    { f: ['o-col', 'r', .078], t: ['o-ndi', 'l'], dash: 1, v: '1' },
+    { f: ['o-col', 'r', .317], t: ['o-quant', 'l'], dash: 1, v: '1' },
+    { f: ['o-col', 'r', .704], t: ['o-qual', 'l'], dash: 1, v: '1' },
+    { f: ['o-col', 'r', .966], t: ['o-analise', 'l'], dash: 1, v: '1' },
+    { f: ['o-bar', 'r'], t: ['o-emp', 'l', .03], dash: 1, both: 1, v: '1' },
+    { f: ['o-quant', 'r'], t: ['o-emp', 'l', .356], dash: 1, both: 1, v: '1' },
+    { f: ['o-qual', 'r'], t: ['o-emp', 'l', .721], dash: 1, both: 1, v: '1' },
+
+    // início
+    { f: ['mot', 'r'], t: ['ic', 'l'], m: 1, r: '4:1' },
+    { f: ['ic', 'r'], t: ['art', 'l'], m: 1, r: '4:2' },
+    { f: ['art', 'b'], t: ['inicio', 't'], m: 1, v: '0-16', r: '4:3' },
+    { f: ['inicio', 'b'], t: ['refbar', 't', .508], m: 1, v: '4-10 12 15-16', r: '5:1 6:1 7:1 8:1 9:1 10:1 12:1 15:1 16:1' },
+
+    // referencial → empírica → conceito
+    // referencial ↔ empírica: já aparece nos slides 5–11 (saindo do quadro rumo à empírica) e continua no 12
+    { f: ['refbar', 'r'], t: ['emp', 't'], m: 1, dash: 1, both: 1, v: '5-10 12-13 15-16', r: '5:2 6:2 7:2 8:2 9:2 10:2 12:2 13:1 15:2 16:2' },
+    // barra → conceito: UMA seta contínua do slide 5 ao 13 (não some no 12).
+    // bend 's': desce 40 px da barra e segue até x=960, passando à direita do texto de apoio do slide 12.
+    { f: ['refbar', 'b', .508], t: ['ndi', 't'], m: 1, bend: 's', v: '5-16', r: '11:1 14:1' },
+    { f: ['refcol', 'r', .409], t: ['ndi', 'l'], m: 1, dash: 1, v: '11', r: '11:2' },
+    { f: ['refcol', 'r', .309], t: ['ndi', 'l'], m: 1, dash: 1, v: '14', r: '14:2' },   // slide 14: nó NDI mais alto
+    { f: ['ndi', 'r'], t: ['emp', 'l', .672], m: 1, dash: 1, both: 1, v: '11', r: '11:3' },
+    { f: ['ndi', 'r'], t: ['emp', 'l', .589], m: 1, dash: 1, both: 1, v: '14', r: '14:3' },   // slide 14: nó NDI mais alto
+
+    // quantitativa: cada slide (8–14) desenha a seta até o processo da vez;
+    // o ponto vermelho percorre o caminho inteiro desde a Definição de NDI
+    { f: ['ndi', 'b'], t: ['q-auto', 't'], m: 1, bend: 's', v: '0-13 15-16 18-45', r: '18:1 19:1 20:1 21:1 22:1 23:1 24:1 25:1 26:1' },
+    { f: ['ndi', 'b'], t: ['q-auto', 't'], m: 1, v: '14' },   // slide 14: desce reto pelo centro, entre os dois textos
+    { f: ['q-auto', 'r'], t: ['q-excl', 'l'], v: '19-26', r: '19:2 20:2 21:2 22:2 23:2 24:2 25:2 26:2' },
+    { f: ['q-excl', 'r'], t: ['q-sel', 'l'],  v: '20-26', r: '20:3 21:3 22:3 23:3 24:3 25:3 26:3' },
+    { f: ['q-sel', 'r'],  t: ['q-prod', 'l'], v: '22-26', r: '22:4 23:4 24:4 25:4 26:4' },
+    { f: ['q-prod', 'r'], t: ['q-incl', 'l'], v: '25-26', r: '25:5 26:5' },
+    { f: ['refcol', 'r', .589], t: ['quant', 'l'], m: 1, dash: 1, v: '18-25' },
+    { f: ['quant', 'r'], t: ['emp', 'l', .822], m: 1, dash: 1, both: 1, v: '18-25' },
+    { f: ['refcol', 'r', .363], t: ['quant', 'l'], m: 1, dash: 1, v: '26' },          // slide 24: caixa mais alta
+    { f: ['quant', 'r'], t: ['emp', 'l', .633], m: 1, dash: 1, both: 1, v: '26' },
+
+    // qualitativa
+    { f: ['q-incl', 'b'], t: ['l-plan', 't'], m: 1, v: '25', r: '25:6' },
+    { f: ['q-incl', 'b'], t: ['l-plan', 't'], m: 1, bend: 's', v: '27', r: '27:1' },   // 27: dobra no alto, passa à esquerda dos blocos
+    { f: ['l-plan', 'b'], t: ['l-aplic', 't'], r: '27:2' },
+    // layout compacto (até o slide 26, inclusive o fluxograma do 17)
+    { f: ['l-aplic', 'r'], t: ['l-leit', 'l'], v: '0-26' },
+    { f: ['l-leit', 'r'], t: ['l-cat', 'l'], v: '0-26' },
+    { f: ['l-cat', 'r'], t: ['l-dec', 'l'], v: '0-26' },
+    { f: ['l-dec', 't'], t: ['l-leit', 't'], loop: 22, v: '0-26', lab: ['Não', 14, -6] },
+    { f: ['l-dec', 'b'], t: ['l-expl', 'r'], v: '0-26', lab: ['Sim', 14, 26] },
+    { f: ['l-expl', 'l'], t: ['l-inf', 'r'], v: '0-26' },
+    // layout expandido (slide 27 em diante): tudo numa coluna
+    { f: ['l-aplic', 'b'], t: ['l-leit', 't'], v: '27-103', r: '29:1' },
+    { f: ['l-leit', 'b'], t: ['l-cat', 't'], v: '27-103', r: '29:2' },
+    { f: ['l-cat', 'b'], t: ['l-dec', 't'], v: '27-103', r: '29:3' },
+    { f: ['l-dec', 'r'], t: ['l-leit', 'r'], loop: 70, v: '27-103', r: '29:4', lab: ['Não', 12, -10] },   // laço pela direita, longe do pontilhado
+    { f: ['l-dec', 'b'], t: ['l-expl', 't'], v: '27-103', r: '29:5', lab: ['Sim', 12, 18] },
+    { f: ['l-expl', 'r'], t: ['l-inf', 'l'], v: '27-103', r: '29:6' },
+    // ligações tracejadas (caixa expandida; frações = altura visível em cada slide)
+    { f: ['refcol', 'r', .444], t: ['qual', 'l', .136], m: 1, dash: 1, v: '27' },
+    { f: ['qual', 'r', .136], t: ['emp', 'l', .701], m: 1, dash: 1, both: 1, v: '27' },
+    { f: ['refcol', 'r', .482], t: ['qual', 'l', .451], m: 1, dash: 1, v: '28' },
+    { f: ['qual', 'r', .451], t: ['emp', 'l', .733], m: 1, dash: 1, both: 1, v: '28' },
+    { f: ['refcol', 'r', .482], t: ['qual', 'l', .790], m: 1, dash: 1, v: '29 30 31' },
+    { f: ['qual', 'r', .790], t: ['emp', 'l', .733], m: 1, dash: 1, both: 1, v: '29 30 31' },
+
+    // resultados
+    { f: ['l-inf', 'b'], t: ['analise', 't', .57], m: 1, bend: 's', v: '0-16 18-25 27-103', r: '29:7 32:1' },
+    { f: ['analise', 'b'], t: ['fim', 't'], m: 1, r: '17:6 32:4' },
+    { f: ['refcol', 'r', .409], t: ['analise', 'l'], m: 1, dash: 1, v: '32-39', r: '32:2' },
+    { f: ['analise', 'r'], t: ['emp', 'l', .672], m: 1, dash: 1, both: 1, v: '32-39', r: '32:3' },
+
+    // slide 15: o fluxograma montado com os próprios elementos grandes (mundo em escala 0,5)
+    { f: ['inicio', 'b'], t: ['refbar', 't', .631], m: 1, v: '17', r: '17:1' },
+    { f: ['refbar', 'b', .631], t: ['ndi', 't'], m: 1, v: '17', r: '17:2' },
+    { f: ['ndi', 'b'], t: ['quant', 't'], m: 1, v: '17', r: '17:3' },
+    { f: ['quant', 'b'], t: ['qual', 't'], m: 1, v: '17', r: '17:4' },
+    { f: ['qual', 'b'], t: ['analise', 't'], m: 1, v: '17', r: '17:5' },
+    { f: ['refcol', 'r', .083], t: ['ndi', 'l'], m: 1, dash: 1, v: '17' },
+    { f: ['refcol', 'r', .269], t: ['quant', 'l'], m: 1, dash: 1, v: '17' },
+    { f: ['refcol', 'r', .636], t: ['qual', 'l'], m: 1, dash: 1, v: '17' },
+    { f: ['refcol', 'r', .943], t: ['analise', 'l'], m: 1, dash: 1, v: '17' },
+    { f: ['refbar', 'r'], t: ['emp', 'l', .031], m: 1, dash: 1, both: 1, v: '17' },
+    { f: ['quant', 'r'], t: ['emp', 'l', .283], m: 1, dash: 1, both: 1, v: '17' },
+    { f: ['qual', 'r'], t: ['emp', 'l', .589], m: 1, dash: 1, both: 1, v: '17' },
+];
+
+/* ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const mundo = document.getElementById('mundo');
+const stage = document.getElementById('deckStage');
+const svg = document.getElementById('arrows');
+const dot = document.getElementById('dot');
+const heads = [...document.querySelectorAll('.head')];
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+
+const inSpec = (spec, i) => spec === undefined || String(spec).split(/\s+/).some(part => {
+    const [a, b] = part.split('-').map(Number);
+    return b === undefined ? i === a : i >= a && i <= b;
+});
+const routeOrder = (a, i) => {
+    const hit = (a.r || '').split(/\s+/).find(t => t.split(':')[0] === String(i));
+    return hit ? Number(hit.split(':')[1]) : null;
+};
+
+/* --- posição-alvo de um elemento de topo no slide i --- */
+function posFor(id, i) {
+    const p = POS[id];
+    if (p[i]) return p[i];
+    const ks = Object.keys(p).map(Number).sort((a, b) => a - b);
+    if (i < ks[0]) { const q = p[ks[0]]; return [q[0], q[1] + 1300]; }
+    if (i > ks[ks.length - 1]) { const q = p[ks[ks.length - 1]]; return [q[0], q[1] - 1300]; }
+    return p[ks.filter(k => k < i).pop()];
+}
+
+/* --- CÂMERA (emulação): [x, y, escala] do "mundo" por slide; padrão [0, 0, 1] --- */
+const CAMERA = { 17: [780, 40, .5] };
+const SEM_PONTA = [1, 17];   // slides em que as setas aparecem sem a ponta (fluxogramas resumidos)
+const cam = i => CAMERA[i] || [0, 0, 1];
+
+/* --- retângulo-alvo (para saber se algo estará no quadro) --- */
+function targetRect(el, i) {
+    let x = 0, y = 0, n = el;
+    while (n && !n.classList.contains('el')) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    const [px, py] = posFor(n.id, i);
+    const [cx, cy, cs] = n.closest('#mundo') ? cam(i) : [0, 0, 1];
+    return { x: cx + cs * (px + x), y: cy + cs * (py + y), w: cs * el.offsetWidth, h: cs * el.offsetHeight };
+}
+const onScreen = (r) => r.x < 1900 && r.x + r.w > 20 && r.y < 1060 && r.y + r.h > 20;
+
+/* --- monta as setas --- */
+ARROWS.forEach(a => {
+    a.path = document.createElementNS(NS, 'path');
+    a.path.setAttribute('class', 'a' + (a.m ? ' m' : '') + (a.dash ? ' dash' : ''));
+    svg.appendChild(a.path);
+    a.hds = [document.createElementNS(NS, 'polygon')];
+    if (a.both) a.hds.push(document.createElementNS(NS, 'polygon'));
+    a.hds.forEach(h => { h.setAttribute('class', 'hd' + (a.dash ? ' dash' : '')); svg.appendChild(h); });
+    if (a.lab) { a.txt = document.createElementNS(NS, 'text'); a.txt.textContent = a.lab[0]; svg.appendChild(a.txt); }
+    a.fe = $(a.f[0]); a.te = $(a.t[0]);
+    a.on = true; setOn(a, false, true);          // todas começam invisíveis
+});
+
+/* --- geometria: ponto no lado de um elemento (coordenadas do palco) --- */
+let k = 1, sr = null, esc = 1;   // esc = escala atual do mundo (setas acompanham)
+function anchor(el, side, frac = .5, out = 0) {
+    const r = el.getBoundingClientRect();
+    const x = (r.left - sr.left) / k, y = (r.top - sr.top) / k, w = r.width / k, h = r.height / k;
+    if (side === 't') return [x + w * frac, y - out];
+    if (side === 'b') return [x + w * frac, y + h + out];
+    if (side === 'l') return [x - out, y + h * frac];
+    return [x + w + out, y + h * frac];
+}
+const V = s => s === 't' || s === 'b';
+function route(a) {
+    const big = a.m;
+    const p1 = anchor(a.fe, a.f[1], a.f[2] ?? .5, 10 * esc);
+    const p2 = anchor(a.te, a.t[1], a.t[2] ?? .5, (big ? 22 : 16) * esc);
+    const s1 = a.f[1], s2 = a.t[1];
+    let pts;
+    if (V(s1) && V(s2)) {
+        if (s1 === s2) {                              // laço (Não → volta)
+            const y = Math.min(p1[1], p2[1]) - a.loop;
+            pts = [p1, [p1[0], y], [p2[0], y], p2];
+        } else if (Math.abs(p1[0] - p2[0]) < 2) pts = [p1, p2];
+        else {
+            const dir = s1 === 'b' ? 1 : -1;
+            const ym = a.bend === 's' ? p1[1] + dir * 40 * esc : a.bend === 'e' ? p2[1] - dir * 40 * esc : (p1[1] + p2[1]) / 2;
+            pts = [p1, [p1[0], ym], [p2[0], ym], p2];
+        }
+    } else if (!V(s1) && !V(s2)) {
+        if (s1 === s2 && a.loop) {                    // laço lateral (Não → volta, fluxo vertical)
+            const x = s1 === 'l' ? Math.min(p1[0], p2[0]) - a.loop : Math.max(p1[0], p2[0]) + a.loop;
+            pts = [p1, [x, p1[1]], [x, p2[1]], p2];
+        } else if (Math.abs(p1[1] - p2[1]) < 2) pts = [p1, p2];
+        else {
+            const dir = s1 === 'r' ? 1 : -1;
+            const xm = a.bend === 's' ? p1[0] + dir * 40 * esc : a.bend === 'e' ? p2[0] - dir * 40 * esc : (p1[0] + p2[0]) / 2;
+            pts = [p1, [xm, p1[1]], [xm, p2[1]], p2];
+        }
+    } else if (V(s1)) pts = [p1, [p1[0], p2[1]], p2];
+    else pts = [p1, [p2[0], p1[1]], p2];
+    return pts;
+}
+function headPts(tipFrom, tip, big) {
+    const ang = Math.atan2(tip[1] - tipFrom[1], tip[0] - tipFrom[0]);
+    const ext = (big ? 8 : 5) * esc, len = (big ? 24 : 16) * esc, wid = (big ? 12 : 8) * esc;
+    const t = [tip[0] + Math.cos(ang) * ext, tip[1] + Math.sin(ang) * ext];
+    const s = d => [t[0] - Math.cos(ang) * len + Math.cos(ang + Math.PI / 2) * d, t[1] - Math.sin(ang) * len + Math.sin(ang + Math.PI / 2) * d];
+    return [t, s(wid), s(-wid)].map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
+}
+function frame() {
+    sr = stage.getBoundingClientRect(); k = sr.width / 1920;
+    esc = new DOMMatrix(getComputedStyle(mundo).transform).a || 1;
+    svg.style.setProperty('--esc', esc);
+    ARROWS.forEach(a => {
+        const pts = route(a);
+        a.d = 'M' + pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' L');
+        a.path.setAttribute('d', a.d);
+        a.hds[0].setAttribute('points', headPts(pts[pts.length - 2], pts[pts.length - 1], a.m));
+        a.hds.forEach(h => h.style.display = SEM_PONTA.includes(current) ? 'none' : '');
+        if (a.both) a.hds[1].setAttribute('points', headPts(pts[1], pts[0], a.m));
+        if (a.txt) { a.txt.setAttribute('x', pts[0][0] + a.lab[1]); a.txt.setAttribute('y', pts[0][1] + a.lab[2]); }
+    });
+    requestAnimationFrame(frame);
+}
+
+/* --- liga/desliga uma seta (linha, pontas e rótulo); instant = sem fade --- */
+function setOn(a, on, instant, parts) {
+    a.on = on;
+    (parts || [a.path, ...a.hds, a.txt]).filter(Boolean).forEach(e => {
+        if (instant) e.style.transition = 'none';
+        e.style.opacity = on ? 1 : 0;
+        if (instant) { getComputedStyle(e).opacity; e.style.transition = ''; }
+    });
+}
+
+/* =====================================================================
+   SETAS NA TRANSIÇÃO (chamado na fase B de show, quando os elementos começam a se mover)
+   - seta visível antes E depois → continua visível e acompanha os elementos (não some)
+   - seta só do slide anterior   → acompanha o movimento e some quando ele termina
+   - seta nova do trajeto        → se desenha em ordem depois que os elementos param
+   - seta nova fora do trajeto   → aparece (fade) depois que os elementos param
+   Em seguida o ponto vermelho percorre todo o trajeto do slide.
+   ===================================================================== */
+const STEP = 360, DRAW = 450;
+let arrowTimers = [], dotToken = 0;
+function updateArrows(i, moveMs) {
+    arrowTimers.forEach(clearTimeout); arrowTimers = [];
+    const at = (fn, ms) => arrowTimers.push(setTimeout(fn, ms));
+    ARROWS.forEach(a => {
+        a.path.getAnimations().forEach(x => x.id === 'draw' && x.finish());
+        a.isNew = false;
+        const vis = inSpec(a.v, i) && (onScreen(targetRect(a.fe, i)) || onScreen(targetRect(a.te, i)));
+        if (a.on && vis) setOn(a, true, true);                               // continua (garante pontas visíveis)
+        else if (a.on && !vis) at(() => setOn(a, false), moveMs);            // sai depois do movimento
+        else if (!a.on && vis) {
+            a.isNew = true;
+            if (routeOrder(a, i) === null) at(() => setOn(a, true), moveMs); // nova, fora do trajeto
+        }
+        a.vis = vis;
+    });
+
+    const route_ = ARROWS.filter(a => a.vis && routeOrder(a, i) !== null).sort((a, b) => routeOrder(a, i) - routeOrder(b, i));
+    let n = 0;
+    route_.filter(a => a.isNew).forEach(a => {
+        const delay = moveMs + n++ * STEP;
+        at(() => {
+            if (a.dash) { setOn(a, true); return; }
+            setOn(a, true, true, [a.path]);
+            const L = a.path.getTotalLength() + 60;
+            a.path.animate([{ strokeDasharray: `${L} ${L}`, strokeDashoffset: L }, { strokeDasharray: `${L} ${L}`, strokeDashoffset: 0 }],
+                           { duration: DRAW, easing: 'ease-in-out', id: 'draw' });
+        }, delay);
+        at(() => setOn(a, true, true), delay + DRAW);                       // pontas e rótulo
+    });
+    runDot(route_, moveMs + n * STEP + DRAW);
+}
+async function runDot(route_, wait) {
+    const token = ++dotToken;
+    dot.getAnimations().forEach(x => x.cancel());
+    if (!route_.length || reduceMotion) return;
+    await new Promise(r => setTimeout(r, wait));
+    while (token === dotToken) {
+        for (const a of route_) {
+            if (token !== dotToken) return;
+            dot.style.offsetPath = `path('${a.d}')`;
+            const dur = Math.max(500, a.path.getTotalLength() * 2.6);
+            await dot.animate(
+                [{ offsetDistance: '0%', opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .9 }, { offsetDistance: '100%', opacity: 0 }],
+                { duration: dur, easing: 'ease-in-out' }).finished.catch(() => {});
+        }
+        await new Promise(r => setTimeout(r, 600));
+    }
+}
+
+/* =====================================================================
+   OCULTO: elementos que ficam invisíveis (fade) em certos slides, mesmo no lugar.
+   ===================================================================== */
+const OCULTO = { 'emp-lbl': '17', fim: '32-39' };   // nos 32–39 o "Fim" fica oculto (só a seta para baixo); reaparece no 33
+function updateOculto(i) { Object.entries(OCULTO).forEach(([id, spec]) => $(id).classList.toggle('oculto', inSpec(spec, i))); }
+
+/* =====================================================================
+   SUJEIRA: na entrada dos SUJEIRA_SLIDES, logos de big techs/redes sociais
+   atravessam a tela (e somem); por onde passam, a sujeira (#sujeira, no HTML)
+   vai aparecendo e fica até sair desses slides.
+   BIGTECHS: [arquivo, y, largura, sentido (1 = esq→dir, -1 = dir→esq), atraso ms]
+   ===================================================================== */
+const SUJEIRA_SLIDES = [6, 7, 8];
+const SUJEIRA_ALVO = 'apoio3_1';   // texto que as logos "batem" (cadeia de valor, slide 6)
+const SUJ_VEL = 1.25;              // >1 = mais lento (vale para as logos e para a sujeira surgir)
+// [arquivo, y de entrada, largura, sentido (1 = esq→dir, -1 = dir→esq), atraso ms, onde bate no texto (0–1 da largura)]
+const BIGTECHS = [
+    ['twitter.svg',   260, 190,  1,    0, .15], ['instagram.svg', 900, 170, -1,  280, .85],
+    ['youtube.svg',   880, 220,  1,  560, .45], ['facebook.svg',  330, 160, -1,  840, .70],
+    ['google.svg',    920, 160,  1, 1120, .30], ['microsoft.svg', 250, 170, -1, 1400, .55],
+    ['msn.png',       380, 380,  1, 1680, .40], ['adsense.svg',   930, 420, -1, 1960, .60],
+];
+const sujeira = $('sujeira'), bigtechs = $('bigtechs');
+const BT = BIGTECHS.map(([f, , w]) => {
+    const img = document.createElement('img');
+    img.src = 'assets/bigtechs/' + f; img.alt = '';
+    Object.assign(img.style, { top: '0px', width: w + 'px' });
+    bigtechs.appendChild(img); return img;
+});
+function updateSujeira(i, prev) {
+    const on = SUJEIRA_SLIDES.includes(i), was = SUJEIRA_SLIDES.includes(prev);
+    const pecas = [...sujeira.querySelectorAll('.sj')];
+    sujeira.classList.toggle('off', !on);
+    if (!on || was) return;
+    if (reduceMotion) return;
+    // retângulo do texto-alvo no slide i
+    const alvo = $(SUJEIRA_ALVO), [ax, ay] = posFor(SUJEIRA_ALVO, i), aw = alvo.offsetWidth, ah = alvo.offsetHeight;
+    const D = 2600 * SUJ_VEL;
+    BT.forEach((img, n) => {
+        const [, y0, w, dir, delay, fx] = BIGTECHS[n];
+        const h = img.naturalWidth ? w * img.naturalHeight / img.naturalWidth : w;
+        const cima = y0 + h / 2 < ay + ah / 2;                         // vem por cima ou por baixo do texto
+        const xi = ax + aw * fx - w / 2, yi = cima ? ay - h + 6 : ay + ah - 6;   // ponto de impacto (encostado na borda)
+        const xa = dir > 0 ? -w - 80 : 2000, xb = dir > 0 ? 2000 : -w - 80;
+        const yb = cima ? y0 - 220 : y0 + 180, rebote = cima ? -28 : 28;
+        const T = (x, y, r, sx = 1, sy = 1) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${sx}, ${sy})`;
+        img.animate([
+            { transform: T(xa, y0, -35 * dir), opacity: 1, easing: 'cubic-bezier(.1, .7, .3, 1)' },   // entra rápido, freia
+            { transform: T(xi, yi, 0), opacity: 1, offset: .42 },                                     // bate
+            { transform: T(xi, yi + (cima ? 8 : -8), 0, 1.18, .78), opacity: 1, offset: .47 },        // amassa
+            { transform: T(xi + 30 * dir, yi + rebote, 10 * dir), opacity: 1, offset: .55,
+              easing: 'cubic-bezier(.7, 0, .9, .4)' },                                                // rebate e acelera
+            { transform: T(xb, yb, 40 * dir), opacity: 1 }
+        ], { duration: D, delay: delay * SUJ_VEL });
+        // o texto "sente" o impacto
+        alvo.animate([{ rotate: '0deg', scale: 1 }, { rotate: `${(cima ? -1 : 1) * dir * 1.6}deg`, scale: .975 },
+                      { rotate: `${(cima ? 1 : -1) * dir * .8}deg`, scale: 1.01 }, { rotate: '0deg', scale: 1 }],
+                     { duration: 420, delay: delay * SUJ_VEL + D * .42, easing: 'ease-out' });
+    });
+    pecas.forEach(p => {                                       // sujeira surge aos poucos (cada peça no seu data-t)
+        const t = +p.dataset.t * SUJ_VEL;
+        p.animate([{ opacity: 0 }, { opacity: 0, offset: t / (t + 700) }, { opacity: p.getAttribute('opacity') || 1 }], { duration: t + 700 });
+    });
+}
+
+/* --- botões de demonstração: abrem a ferramenta (versão demonstração, só front-end) numa aba nova --- */
+const DEMOS = { selecao: 'demos/selecao.html', classificacao: 'demos/classificacao.html' };
+document.querySelectorAll('.botao-demo button').forEach(btn => btn.addEventListener('click', () => {
+    btn.blur();                                         // Enter/Espaço continuam mudando de slide
+    window.open(DEMOS[btn.dataset.demo], '_blank');
+}));
+
+/* --- clique num print amplia; clique ou qualquer tecla fecha (sem mudar de slide) --- */
+const zoom = $('zoom');
+// o print cresce da miniatura até a tela cheia e, ao fechar, volta para a miniatura
+let zoomDe = null;
+function zoomVoo(de, para) {
+    const zi = zoom.querySelector('img'), r = zi.getBoundingClientRect(), t = zoomDe.getBoundingClientRect();
+    const peq = `translate(${t.left - r.left}px, ${t.top - r.top}px) scale(${t.width / r.width}, ${t.height / r.height})`;
+    zi.style.transformOrigin = '0 0';
+    zoom.animate([{ backgroundColor: 'rgba(17,17,17,0)' }, { backgroundColor: 'rgba(17,17,17,.88)' }],
+                 { duration: 500, easing: 'ease', direction: para ? 'normal' : 'reverse' });
+    return zi.animate([{ transform: peq }, { transform: 'none' }],
+                      { duration: 500, easing: 'cubic-bezier(.65, 0, .35, 1)', direction: para ? 'normal' : 'reverse' }).finished;
+}
+document.querySelectorAll('.prints img, .printao img').forEach(img => img.addEventListener('click', () => {
+    zoomDe = img; zoom.querySelector('img').src = img.src;
+    zoom.querySelector('.zoom-leg').textContent = img.dataset.leg || '';   // legenda só no ampliado (prints com data-leg)
+    zoom.classList.toggle('leg', !!img.dataset.leg); zoom.classList.add('on');
+    if (!reduceMotion) zoomVoo(true, true).catch(() => {});
+}));
+function fecharZoom() {
+    if (!zoom.classList.contains('on')) return;
+    if (reduceMotion || !zoomDe) { zoom.classList.remove('on'); return; }
+    zoomVoo(false, false).catch(() => {}).then(() => zoom.classList.remove('on'));
+}
+zoom.addEventListener('click', fecharZoom);
+document.addEventListener('keydown', e => {
+    if (zoom.classList.contains('on')) { fecharZoom(); e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+
+/* ===========================================
+   STOP-MOTION: elementos "pulam" a cada 0,8 s (como no site)
+   =========================================== */
+const rnd = a => (Math.random() * 2 - 1) * a;
+function jitter() {
+    if (reduceMotion) return;
+    const groups = {};
+    document.querySelectorAll('.jit').forEach(el => {
+        const big = el.offsetWidth > 700 || el.offsetHeight > 400;
+        const g = el.dataset.jg;
+        const v = g && groups[g] ? groups[g] : {
+            tx: rnd(big ? 2 : 3).toFixed(1) + 'px', ty: rnd(big ? 2 : 3).toFixed(1) + 'px',
+            r: (g ? 0 : rnd(big ? .2 : 1.3)).toFixed(2) + 'deg'
+        };
+        if (g) groups[g] = v;
+        el.style.setProperty('--tx', v.tx); el.style.setProperty('--ty', v.ty); el.style.setProperty('--r', v.r);
+    });
+    $('giovani').style.transform = `translate(${rnd(9).toFixed(1)}px, ${rnd(5).toFixed(1)}px) rotate(${rnd(1.5).toFixed(2)}deg) scale(${(1 + rnd(.012)).toFixed(3)})`;
+}
+setInterval(jitter, 800);
+
+/* ===========================================
+   CONTROLLER
+   =========================================== */
+/* Troca de slide em 3 fases (regra: texto some ANTES do movimento):
+   A) cabeçalho e textos de apoio do slide atual somem (TXT_OUT ms)
+   B) elementos estruturais se deslocam (MOVE ms, igual a --move)
+   C) cabeçalho e textos de apoio do novo slide aparecem */
+const TXT_OUT = 450, MOVE = 1300;
+/* Listas escritas com "- ": nos textos de apoio, parágrafos seguidos que começam com "- "
+   viram uma lista de verdade (<ul><li>, com a seta vermelha). Basta escrever "- " no início. */
+document.querySelectorAll('.apoio').forEach(ap => {
+    let ul = null;
+    [...ap.children].forEach(el => {
+        const ehItem = el.tagName === 'P' && /^\s*-\s/.test(el.textContent);
+        if (!ehItem) { ul = null; return; }
+        if (!ul) { ul = document.createElement('ul'); ul.className = 'lista-tracos'; el.before(ul); }
+        const li = document.createElement('li');
+        li.innerHTML = el.innerHTML.replace(/^\s*-\s+/, '');
+        ul.appendChild(li); el.remove();
+    });
+});
+const apoios = [...document.querySelectorAll('.el.apoio')];
+let current = -1, showToken = 0;
+function show(i) {
+    i = Math.max(0, Math.min(i, SLIDES.length - 1));
+    if (i === current) return;
+    const first = current === -1, token = ++showToken;
+    const later = (fn, ms) => first ? fn() : setTimeout(() => token === showToken && fn(), ms);
+
+    // A) texto sai
+    // cabeçalho "contínuo" (data-continua): mesmo cabeçalho em dois slides seguidos — troca sem animação
+    const prev = current, cont = Math.abs(prev - i) === 1 && heads[Math.max(prev, i)].hasAttribute('data-continua');
+    if (cont) [heads[prev], heads[i]].forEach(h => h.querySelectorAll('*').forEach(e => e.style.transition = 'none'));
+    heads.forEach((h, n) => { if (n !== i && h.classList.contains('on')) { h.classList.remove('on'); if (!cont) h.classList.add('off'); } });
+    if (cont) { heads[i].classList.remove('off'); heads[i].classList.add('on'); heads[i].offsetWidth;
+                [heads[prev], heads[i]].forEach(h => h.querySelectorAll('*').forEach(e => e.style.transition = '')); }
+    // apoio com classe "cai": em vez de sumir com fade, cai para fora da tela
+    // apoios "contínuos" (data-continua="id do anterior"): troca instantânea, sem piscar
+    const fica = new Set();
+    apoios.filter(n => n.dataset.continua).forEach(b => {
+        const a = $(b.dataset.continua);
+        [[a, b], [b, a]].forEach(([de, para]) => {
+            if (first || !de.classList.contains('on') || !POS[para.id][i]) return;
+            const [x, y] = posFor(para.id, i);
+            [de, para].forEach(e => e.style.transition = 'none');
+            para.style.translate = `${x}px ${y}px`; de.classList.remove('on'); para.classList.add('on'); para.offsetWidth;
+            [de, para].forEach(e => e.style.transition = ''); fica.add(para);
+        });
+    });
+    // PRINT TOMA A TELA: [slide da miniatura, slide do print grande, id das miniaturas, nº da miniatura, id do print grande]
+    const CRESCE = [];   // (prints grandes removidos: a ampliação agora é só no clique)
+    CRESCE.forEach(([a, b, mini, n, grande]) => {
+        if (first || reduceMotion || !((prev === a && i === b) || (prev === b && i === a))) return;
+        const g = $(grande), thumb = $(mini).querySelectorAll('img')[n], big = g.querySelector('img');
+        const sr0 = stage.getBoundingClientRect(), kk = sr0.width / 1920;
+        const [gx, gy] = posFor(grande, b);
+        g.style.transition = 'none'; g.style.translate = `${gx}px ${gy}px`; g.classList.add('on'); g.offsetWidth; g.style.transition = '';
+        const r1 = thumb.getBoundingClientRect(), r2 = big.getBoundingClientRect();
+        const pequeno = `translate(${(r1.left - r2.left) / kk}px, ${(r1.top - r2.top) / kk}px) scale(${r1.width / r2.width})`, cheio = 'translate(0px, 0px) scale(1)';
+        g.style.transformOrigin = '0 0';
+        const anim = g.animate(i === b ? [{ transform: pequeno }, { transform: cheio }] : [{ transform: cheio }, { transform: pequeno }],
+                               { duration: 900, easing: 'cubic-bezier(.65, 0, .35, 1)' });
+        fica.add(g);
+        if (i === a) { g.dataset.crescendo = 1; anim.finished.catch(() => {}).then(() => delete g.dataset.crescendo); }   // na volta: encolhe e some
+    });
+    let txtOut = TXT_OUT;
+    apoios.forEach(el => {
+        if (fica.has(el)) return;
+        if (el.classList.contains('cai') && el.classList.contains('on') && !first && !reduceMotion) {
+            txtOut = 800;
+            el.animate([{ top: '0px', opacity: 1 }, { top: '780px', opacity: 1, offset: .8 }, { top: '1000px', opacity: 0 }],
+                       { duration: 750, easing: 'cubic-bezier(.55, 0, .9, .45)' });
+        }
+        el.classList.remove('on');
+    });
+    document.querySelectorAll('[data-step]').forEach(n => n.classList.remove('cur'));
+    $('giovani').classList.remove('on');
+    current = i;
+    history.replaceState(null, '', '#' + i);   // guarda o slide atual na URL: ao recarregar (Ctrl+S no Live Server) volta nele
+
+    // B) estruturais se movem (apoios mudam de lugar enquanto invisíveis, sem transição)
+    let moved = false;
+    later(() => {
+        if (i >= 27) $('qual').classList.add('exp');
+        $('analise-txt').textContent = i >= 33 && i <= 37 ? 'Análise dos resultados qualitativos' : 'Análise geral dos resultados';   // 33–37: categorias da qualitativa   // caixa da qualitativa expandida a partir do slide 27 (antes de se mover)
+        Object.keys(POS).forEach(id => {
+            const el = $(id), [x, y] = posFor(id, i), t = `${x}px ${y}px`;
+            if (el.dataset.crescendo) return;                 // print encolhendo: não reposiciona agora
+            if (el.classList.contains('apoio')) { el.style.transition = 'none'; el.style.translate = t; el.offsetWidth; el.style.transition = ''; }
+            else {
+                const [ox, oy] = posFor(id, prev < 0 ? i : prev), w = el.offsetWidth, h = el.offsetHeight;
+                const fora = (x0, y0) => x0 + w < 0 || x0 > 1920 || y0 + h < 0 || y0 > 1080;
+                if (fora(ox, oy) && fora(x, y)) { el.style.transition = 'none'; el.style.translate = t; el.offsetWidth; el.style.transition = ''; }
+                else { if (el.style.translate !== t) moved = true; el.style.translate = t; }
+            }
+        });
+        { const [cx, cy, cs] = cam(i), t = `translate(${cx}px, ${cy}px) scale(${cs})`;
+          if (mundo.style.transform !== t) { if (mundo.style.transform) moved = true; mundo.style.transform = t; } }
+        // "Consulta contínua" desliza dentro da coluna do L para ficar visível (slides 5–11: 260; depois: 614)
+        $('ref-lbl').style.top = (posFor('ref', i)[1] > 0 ? 260 : 614) + 'px';
+        $('scrim').classList.toggle('on', !!SLIDES[i].scrim);
+        $('pageno').innerHTML = i === 0 ? '' : `<b>${String(i).padStart(2, '0')}</b> / ${String(SLIDES.length - 1).padStart(2, '0')}`;
+        updateArrows(i, first ? 0 : moved ? MOVE + 50 : 0);
+        updateSujeira(i, prev);
+        updateOculto(i);
+
+        // C) texto entra
+        later(() => {
+            heads.forEach((h, n) => { if (n === i) { h.classList.remove('off'); h.classList.add('on'); } });
+            apoios.forEach(el => el.classList.toggle('on', !!POS[el.id][i]));
+            document.querySelectorAll('[data-step]').forEach(n => n.classList.toggle('cur', n.dataset.step.split(' ').includes(String(i))));
+            $('giovani').classList.toggle('on', !!SLIDES[i].giovani);
+            if (i < 27) $('qual').classList.remove('exp');   // volta ao layout compacto só depois de sair do quadro
+        }, moved ? MOVE : 0);
+    }, txtOut);
+}
+const deck = { show, go: d => show(current + d), get current() { return current; } };
+
+(function scaleStage() {
+    const fit = () => {
+        const f = Math.min(innerWidth / 1920, innerHeight / 1080);
+        stage.style.transform = `translate(${(innerWidth - 1920 * f) / 2}px, ${(innerHeight - 1080 * f) / 2}px) scale(${f})`;
+    };
+    fit(); addEventListener('resize', fit);
+})();
+
+document.addEventListener('keydown', e => {
+    if (e.target.isContentEditable) return;
+    if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); deck.go(1); }
+    if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); deck.go(-1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(SLIDES.length - 1);
+});
+// mouse: botão esquerdo avança, botão direito volta (exceto em botões, links, prints, print ampliado e modo de edição)
+const cliqueLivre = e => !editor.isActive && !e.target.isContentEditable &&
+    !e.target.closest('button, a, .prints img, .printao img, .zoom, .edit-hotzone, #editToggle');
+document.addEventListener('click', e => { if (e.button === 0 && cliqueLivre(e)) deck.go(1); });
+document.addEventListener('contextmenu', e => { if (cliqueLivre(e)) { e.preventDefault(); deck.go(-1); } });
+let wheelLock = false;
+addEventListener('wheel', e => {
+    if (window.self !== window.top && !document.fullscreenElement) return;   // embutida no post: a roda rola a página
+    if (wheelLock || Math.abs(e.deltaY) < 30) return;
+    wheelLock = true; deck.go(e.deltaY > 0 ? 1 : -1); setTimeout(() => wheelLock = false, 1200);
+}, { passive: true });
+let sx = 0, sy = 0;
+addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) deck.go(dx < 0 ? 1 : -1);
+});
+
+jitter();
+show(parseInt(location.hash.slice(1)) || 0);   // abre no slide da URL (#N), ou na capa
+requestAnimationFrame(() => { stage.classList.remove('no-anim'); frame(); });
+
+/* ===========================================
+   PAPEL CAINDO: cada lado toca a animação em momentos aleatórios.
+   Uma URL nova (?r=...) faz a animação recomeçar do primeiro quadro;
+   funciona tanto no servidor local quanto abrindo o arquivo direto.
+   =========================================== */
+(function () {
+    if (reduceMotion) return;
+    const DURACAO = 7440;
+    document.querySelectorAll('.papel').forEach(img => {
+        (function tocar() {
+            img.src = 'assets/papel-caindo.webp?r=' + Date.now() + Math.random().toString(36).slice(2, 6);
+            setTimeout(tocar, DURACAO + Math.random() * 10000);
+        })();
+    });
+})();
+
+/* --- tela cheia: botão no canto ou tecla F --- */
+function alternarTelaCheia() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen().catch(() => {});
+}
+$('slideAnterior').addEventListener('click', e => { e.currentTarget.blur(); deck.go(-1); });
+$('slideProximo').addEventListener('click', e => { e.currentTarget.blur(); deck.go(1); });
+$('telaCheia').addEventListener('click', e => { e.currentTarget.blur(); alternarTelaCheia(); });
+document.addEventListener('keydown', e => {
+    if ((e.key === 'f' || e.key === 'F') && !e.target.isContentEditable && !e.ctrlKey && !e.metaKey) alternarTelaCheia();
+});
+document.addEventListener('fullscreenchange', () => $('telaCheia').style.display = document.fullscreenElement ? 'none' : '');
+
+/* ===========================================
+   INLINE EDITOR: E liga/desliga, Ctrl+S baixa o HTML editado
+   =========================================== */
+const editor = {
+    isActive: false,
+    targets: () => document.querySelectorAll('.head > *, .apoio'),
+    toggle() {
+        this.isActive = !this.isActive;
+        this.targets().forEach(el => el.contentEditable = this.isActive);
+        const b = $('editToggle');
+        b.classList.toggle('active', this.isActive);
+        b.textContent = this.isActive ? 'salvar: ctrl+s' : 'editar';
+    },
+    download() {
+        const doc = document.documentElement.cloneNode(true);
+        doc.querySelector('#arrows').innerHTML = '';
+        doc.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+        doc.querySelectorAll('.papel').forEach(el => el.removeAttribute('src'));
+        doc.querySelectorAll('.head').forEach(el => el.classList.remove('on', 'off'));
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob(['<!DOCTYPE html>\n' + doc.outerHTML], { type: 'text/html' }));
+        a.download = 'index.html'; a.click();
+    }
+};
+const editToggle = $('editToggle');
+const hotzone = document.querySelector('.edit-hotzone');
+let hideTimeout = null;
+editToggle.addEventListener('click', () => editor.toggle());
+hotzone.addEventListener('click', () => editor.toggle());
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+editToggle.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+document.addEventListener('keydown', e => {
+    return;   // versão do site: modo de edição desativado
+    if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable) editor.toggle();
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); editor.download(); }
+});
+</script>
+</body>
+</html>
