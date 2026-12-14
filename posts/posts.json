@@ -11,7 +11,8 @@
     "exclusivo": true,
     "data": "2026-12-11",
     "url": "/posts/005-defesa-da-monografia.html",
-    "imagem": "https://i.ytimg.com/vi/EXg7SokHwO8/maxresdefault.jpg"
+    "imagem": "/assets/img/capas/005-defesa-da-monografia.jpg",
+    "imagem_original": "https://i.ytimg.com/vi/EXg7SokHwO8/maxresdefault.jpg"
   },
   {
     "titulo": "Convite para a banca de TCC",
@@ -39,7 +40,8 @@
     "exclusivo": false,
     "data": "2026-10-25",
     "url": "https://www.plural.jor.br/curitiba/a-pedido-de-pimentel-cmc-vota-na-segunda-feira-lei-que-enfraquece-conselho-municipal-de-politicas-sobre-drogas-e-favorece-comunidades-terapeuticas/",
-    "imagem": "https://www.plural.jor.br/content/images/2026/10/cmc-sismmac-curitiba-tami-taketani-plural-04.jpg.webp"
+    "imagem": "/assets/img/capas/a-pedido-de-pimentel-cmc-vota-na-segunda-feira-lei-que-enfraquece-conselho-munic.webp",
+    "imagem_original": "https://www.plural.jor.br/content/images/2026/10/cmc-sismmac-curitiba-tami-taketani-plural-04.jpg.webp"
   },
   {
     "titulo": "Mesmo com MP das Bets, “cassinos” legais seguem operando no PR",
@@ -54,7 +56,8 @@
     "exclusivo": false,
     "data": "2026-10-10",
     "url": "https://www.plural.jor.br/mesmo-com-mp-das-bets-cassinos-legais-seguem-operando-no-parana/",
-    "imagem": "https://www.plural.jor.br/content/images/size/w1200/2026/10/capapmateria.jpg.webp"
+    "imagem": "/assets/img/capas/mesmo-com-mp-das-bets-cassinos-legais-seguem-operando-no-parana.webp",
+    "imagem_original": "https://www.plural.jor.br/content/images/size/w1200/2026/10/capapmateria.jpg.webp"
   },
   {
     "titulo": "Feministas radicais mobilizam candidatos de esquerda e direita para pautas antitrans",
@@ -68,7 +71,8 @@
     "exclusivo": false,
     "data": "2026-09-01",
     "url": "https://adiadorim.org/reportagens/2026/09/feministas-radicais-mobilizam-candidatos-de-esquerda-e-direita-para-pautas-antitrans/",
-    "imagem": "https://adiadorim.org/wp-content/uploads/2024/06/WhatsApp-Image-2024-05-31-at-17.43.17.jpeg"
+    "imagem": "/assets/img/capas/feministas-radicais-mobilizam-candidatos-de-esquerda-e-direita-para-pautas-antit.jpg",
+    "imagem_original": "https://adiadorim.org/wp-content/uploads/2024/06/WhatsApp-Image-2024-05-31-at-17.43.17.jpeg"
   },
   {
     "titulo": "Famílias despejadas ocupam outro prédio no centro de Curitiba",
@@ -83,7 +87,8 @@
     "exclusivo": false,
     "data": "2026-07-07",
     "url": "https://www.plural.jor.br/curitiba/familias-despejadas-ocupam-outro-predio-no-centro-de-curitiba/",
-    "imagem": "https://www.plural.jor.br/content/images/2026/07/3932340195387389840_3932339424107992492.jpg.webp"
+    "imagem": "/assets/img/capas/familias-despejadas-ocupam-outro-predio-no-centro-de-curitiba.webp",
+    "imagem_original": "https://www.plural.jor.br/content/images/2026/07/3932340195387389840_3932339424107992492.jpg.webp"
   },
   {
     "titulo": "O que é isso?",
@@ -110,7 +115,8 @@
     "exclusivo": true,
     "data": "2026-06-24",
     "url": "/posts/003-tristes-tardes-de-domingo.html",
-    "imagem": "https://i.ytimg.com/vi/F4oJor5wMYM/maxresdefault.jpg"
+    "imagem": "/assets/img/capas/003-tristes-tardes-de-domingo.jpg",
+    "imagem_original": "https://i.ytimg.com/vi/F4oJor5wMYM/maxresdefault.jpg"
   },
   {
     "titulo": "Magistrados do TJPR receberam 129 pagamentos acima de R$ 200 mil",
@@ -171,7 +177,8 @@
     "exclusivo": false,
     "data": "2025-11-14",
     "url": "https://www.plural.jor.br/sem-isso-nao-seriam-ouvidos-povos-originarios-bloqueiam-a-entrada-da-cop30/",
-    "imagem": "https://www.plural.jor.br/content/images/size/w1200/2025/11/WhatsApp-Image-2025-11-14-at-10.56.13-1-.jpeg"
+    "imagem": "/assets/img/capas/sem-isso-nao-seriam-ouvidos-povos-originarios-bloqueiam-a-entrada-da-cop30.jpg",
+    "imagem_original": "https://www.plural.jor.br/content/images/size/w1200/2025/11/WhatsApp-Image-2025-11-14-at-10.56.13-1-.jpeg"
   },
   {
     "titulo": "Nasce a Rosa do Povo, a escola de samba da comunidade de Curitiba",
