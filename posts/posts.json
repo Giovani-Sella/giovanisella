@@ -1,5 +1,19 @@
 [
   {
+    "titulo": "A pedido de Pimentel, CMC vota na segunda-feira lei que enfraquece Conselho Municipal de Políticas sobre Drogas e favorece comunidades terapêuticas",
+    "descricao": "Publicado originalmente no Jornal Plural.",
+    "categoria": "Reportagem",
+    "tags": [
+      "Política",
+      "Direitos humanos",
+      "Jornal Plural"
+    ],
+    "externo": true,
+    "exclusivo": false,
+    "data": "2026-12-14",
+    "url": "https://www.plural.jor.br/curitiba/a-pedido-de-pimentel-cmc-vota-na-segunda-feira-lei-que-enfraquece-conselho-municipal-de-politicas-sobre-drogas-e-favorece-comunidades-terapeuticas/"
+  },
+  {
     "titulo": "Defesa da monografia “Como sustentar um jornalismo de qualidade: financiamento do jornalismo nativo digital independente no Paraná”",
     "descricao": "Assista à gravação da defesa do meu TCC em Jornalismo na UFPR, que aconteceu em 9 de dezembro de 2026.",
     "categoria": "TCC",
@@ -32,6 +46,7 @@
     "categoria": "Reportagem",
     "tags": [
       "Política",
+      "Jornalismo investigativo",
       "Jornal Plural"
     ],
     "externo": true,
@@ -39,6 +54,19 @@
     "data": "2026-10-10",
     "url": "https://www.plural.jor.br/mesmo-com-mp-das-bets-cassinos-legais-seguem-operando-no-parana/",
     "imagem": "https://www.plural.jor.br/content/images/size/w1200/2026/10/capapmateria.jpg.webp"
+  },
+  {
+    "titulo": "Feministas radicais mobilizam candidatos de esquerda e direita para pautas antitrans",
+    "descricao": "Publicado originalmente na Agência Diadorim.",
+    "categoria": "Reportagem",
+    "tags": [
+      "Jornalismo guiado a dados",
+      "Jornalismo investigativo"
+    ],
+    "externo": true,
+    "exclusivo": false,
+    "data": "2026-09-01",
+    "url": "https://adiadorim.org/reportagens/2026/09/feministas-radicais-mobilizam-candidatos-de-esquerda-e-direita-para-pautas-antitrans/"
   },
   {
     "titulo": "Famílias despejadas ocupam outro prédio no centro de Curitiba",
@@ -89,7 +117,7 @@
     "tags": [
       "Política",
       "Jornalismo investigativo",
-      "Jornalismo de dados",
+      "Jornalismo guiado a dados",
       "Jornal Plural"
     ],
     "externo": true,
