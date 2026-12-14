@@ -1,20 +1,5 @@
 [
   {
-    "titulo": "A pedido de Pimentel, CMC vota na segunda-feira lei que enfraquece Conselho Municipal de Políticas sobre Drogas e favorece comunidades terapêuticas",
-    "descricao": "Publicado originalmente no Jornal Plural.",
-    "categoria": "Reportagem",
-    "tags": [
-      "Política",
-      "Direitos humanos",
-      "Jornal Plural"
-    ],
-    "externo": true,
-    "exclusivo": false,
-    "data": "2026-12-14",
-    "url": "https://www.plural.jor.br/curitiba/a-pedido-de-pimentel-cmc-vota-na-segunda-feira-lei-que-enfraquece-conselho-municipal-de-politicas-sobre-drogas-e-favorece-comunidades-terapeuticas/",
-    "imagem": "https://www.plural.jor.br/content/images/2026/10/cmc-sismmac-curitiba-tami-taketani-plural-04.jpg.webp"
-  },
-  {
     "titulo": "Defesa da monografia “Como sustentar um jornalismo de qualidade: financiamento do jornalismo nativo digital independente no Paraná”",
     "descricao": "Assista à gravação da defesa do meu TCC em Jornalismo na UFPR, que aconteceu em 9 de dezembro de 2026.",
     "categoria": "TCC",
@@ -40,6 +25,21 @@
     "exclusivo": true,
     "data": "2026-11-30",
     "url": "/convite-tcc/"
+  },
+  {
+    "titulo": "Câmara vota segunda lei que enfraquece Conselho e favorece comunidades terapêuticas",
+    "descricao": "Publicado originalmente no Jornal Plural.",
+    "categoria": "Reportagem",
+    "tags": [
+      "Política",
+      "Direitos humanos",
+      "Jornal Plural"
+    ],
+    "externo": true,
+    "exclusivo": false,
+    "data": "2026-10-25",
+    "url": "https://www.plural.jor.br/curitiba/a-pedido-de-pimentel-cmc-vota-na-segunda-feira-lei-que-enfraquece-conselho-municipal-de-politicas-sobre-drogas-e-favorece-comunidades-terapeuticas/",
+    "imagem": "https://www.plural.jor.br/content/images/2026/10/cmc-sismmac-curitiba-tami-taketani-plural-04.jpg.webp"
   },
   {
     "titulo": "Mesmo com MP das Bets, “cassinos” legais seguem operando no PR",
