@@ -123,7 +123,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="../assets/css/style.css?v=20261211b">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261220a">
   <style>
     #abrir-slides { font-family: inherit; cursor: pointer; }
     .post-slides { position: relative; aspect-ratio: 16 / 9; margin: 1.25rem 0 2rem; border: 1px solid var(--preto); background: #f8f8f6; }
@@ -169,15 +169,18 @@
       </p>
 
       <p>
-        O PDF da monografia poderá ser baixado pelo botão abaixo assim que eu fizer as alterações sugeridas pela
-        banca. O código das ferramentas que criei para o trabalho está disponível em um repositório
+        A monografia pode ser baixada pelo botão abaixo, em PDF ou em Markdown (.md). O código das ferramentas que criei para o trabalho está disponível em um repositório
         no GitHub, com instruções para baixar e usar.
       </p>
 
-      <!-- Quando o PDF existir, trocar o <span> por:
-           <a class="botao" href="URL" target="_blank" rel="noopener">Baixar a monografia (PDF)</a> -->
       <div class="post-botoes">
-        <span class="botao botao--em-breve">Baixar a monografia (em breve)</span>
+        <details class="botao-menu">
+          <summary class="botao">Baixar a monografia</summary>
+          <div class="botao-menu__opcoes">
+            <a href="../assets/arquivos/monografia-giovani-sella.pdf" download>PDF <span>8,9 MB</span></a>
+            <a href="../assets/arquivos/monografia-giovani-sella.md" download>Markdown (.md) <span>211 KB</span></a>
+          </div>
+        </details>
         <a class="botao" href="https://github.com/Giovani-Sella/ferramentas-tcc" target="_blank" rel="noopener">Código no GitHub</a>
       </div>
 
@@ -205,7 +208,7 @@
       </div>
 
       <details class="post-resumo">
-        <summary><h2>Ler resumo do trabalho apresentado</h2></summary>
+        <summary><h2>Resumo do trabalho</h2></summary>
 
         <p class="texto-justificado">
           Este trabalho tem como objetivo a produção de uma monografia que se debruça sobre a realidade da
