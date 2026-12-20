@@ -123,7 +123,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="../assets/css/style.css?v=20261220a">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261220b">
   <style>
     #abrir-slides { font-family: inherit; cursor: pointer; }
     .post-slides { position: relative; aspect-ratio: 16 / 9; margin: 1.25rem 0 2rem; border: 1px solid var(--preto); background: #f8f8f6; }
@@ -169,29 +169,28 @@
       </p>
 
       <p>
-        A monografia pode ser baixada pelo botão abaixo, em PDF ou em Markdown (.md). O código das ferramentas que criei para o trabalho está disponível em um repositório
+        A monografia pode ser conferida pelo botão abaixo, em PDF ou em Markdown (.md). O código das ferramentas que criei para o trabalho está disponível em um repositório
         no GitHub, com instruções para baixar e usar.
       </p>
 
       <div class="post-botoes">
         <details class="botao-menu">
-          <summary class="botao">Baixar a monografia</summary>
+          <summary class="botao botao--destaque">Conferir monografia</summary>
           <div class="botao-menu__opcoes">
-            <a href="../assets/arquivos/monografia-giovani-sella.pdf" download>PDF <span>8,9 MB</span></a>
+            <a href="../assets/arquivos/monografia-giovani-sella.pdf" target="_blank" rel="noopener">PDF <span>8,9 MB</span></a>
             <a href="../assets/arquivos/monografia-giovani-sella.md" download>Markdown (.md) <span>211 KB</span></a>
           </div>
         </details>
-        <a class="botao" href="https://github.com/Giovani-Sella/ferramentas-tcc" target="_blank" rel="noopener">Código no GitHub</a>
       </div>
 
-      <h2 id="apresentacao">Apresentação</h2>
+      <h2>Mais recursos</h2>
 
-      <p>
-        Os slides usados na defesa foram feitos em HTML, CSS e JavaScript. Estão disponíveis aqui:
-      </p>
-
-      <!-- Os slides só carregam quando o botão é clicado (pasta posts/005-apresentacao/) -->
-      <button class="botao" id="abrir-slides" type="button" aria-expanded="false" aria-controls="slides-tcc">Ver slides / apresentação</button>
+      <div class="post-botoes">
+        <a class="botao" href="https://github.com/Giovani-Sella/ferramentas-tcc" target="_blank" rel="noopener">Ver ferramentas no GitHub</a>
+        <a class="botao" href="https://drive.google.com/drive/folders/1--diSIrElvEev8W7jiWEtXnnhKvPBNi9?usp=sharing" target="_blank" rel="noopener">Pasta com referências</a>
+        <!-- Os slides só carregam quando o botão é clicado (pasta posts/005-apresentacao/) -->
+        <button class="botao" id="abrir-slides" type="button" aria-expanded="false" aria-controls="slides-tcc">Ver slides / apresentação</button>
+      </div>
       <div class="post-slides" id="slides-tcc" hidden></div>
 
       <h2 id="transmissao">Transmissão da defesa</h2>

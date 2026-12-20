@@ -509,6 +509,9 @@ h1, h2, h3, h4 {
 .botao--em-breve:hover { background: none; border: 1px dashed var(--cinza); color: var(--cinza); cursor: default; }
 .post-botoes { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 2rem 0; }
 
+/* Botão principal da página (ex.: conferir a monografia) */
+.botao--destaque { padding: 0.9rem 1.6rem; font-size: calc(var(--fs-meta) * 1.2); }
+
 /* Botão com opções (ex.: baixar a monografia em PDF ou .md) */
 .botao-menu { position: relative; }
 .botao-menu > summary { cursor: pointer; list-style: none; }
