@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="site.css">
+<style>
+  /* Tela de espera da transmissão: 960x540 em escala 2 = 1920x1080 */
+  html, body { margin: 0; width: 960px; height: 540px; overflow: hidden; background: var(--branco); }
+  .quadro { position: relative; width: 960px; height: 540px; }
+  .cabecalho { position: absolute; left: 0; width: 960px; top: 34px; text-align: center; }
+  .cabecalho .post-header__cat { font-size: 13px; margin-bottom: 10px; }
+  .cabecalho .post-header__titulo { font-size: 40px; margin: 0 0 6px; }
+  .cabecalho .aviso { margin: 0; font-family: var(--fonte); font-weight: 700; color: var(--acento); font-size: 24px; line-height: 1.2; }
+  .convite-cena.arte { position: absolute; inset: 0; max-width: none; aspect-ratio: auto; margin: 0; }
+</style>
+</head>
+<body>
+<div class="quadro">
+  <div class="cabecalho" data-camada="textos">
+    <span class="post-header__cat">Banca de TCC · Jornalismo UFPR</span>
+    <h1 class="post-header__titulo">Obrigado por estar aqui!</h1>
+    <p class="aviso">A transmissão já vai começar</p>
+  </div>
+
+  <figure class="convite-cena arte">
+    <div class="convite-cena__tela" data-camada="tela" data-r="0" style="left:330px; top:178px; width:300px">
+      <img src="/assets/img/convite-tcc/tela.webp" alt="">
+      <p class="convite-cena__titulo" data-camada="titulo-tela"><span>Como sustentar um jornalismo de qualidade: financiamento do jornalismo nativo digital independente no Paraná</span></p>
+    </div>
+    <div class="convite-cena__luz" data-camada="luz"></div>
+    <img class="convite-cena__projetor" data-camada="projetor" data-r="0" src="/assets/img/convite-tcc/projetor.webp" alt="" style="left:205px; top:212px; bottom:auto; width:80px; min-width:0">
+    <img class="convite-cena__giovani" data-camada="giovani" data-r="0" src="/assets/img/convite-tcc/giovani.webp" alt="" style="left:612px; top:170px; right:auto; bottom:auto; width:150px">
+  </figure>
+</div>
+<script src="arte.js"></script>
+</body>
+</html>

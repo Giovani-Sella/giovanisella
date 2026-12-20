@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="site.css">
+<style>
+  /* Aviso de transmissão para stories: 540x960 em escala 2 = 1080x1920.
+     Texto na área segura: x 70–470, y 125–800. */
+  html, body { margin: 0; width: 540px; height: 960px; overflow: hidden; background: var(--branco); }
+  .quadro { position: relative; width: 540px; height: 960px; }
+  .textos { position: absolute; left: 70px; top: 132px; width: 400px; text-align: center; font-family: var(--fonte); }
+  .textos .post-header__cat { font-size: 13px; margin-bottom: 14px; }
+  .textos h1 { margin: 0 0 18px; font-weight: 700; font-size: 38px; line-height: 1.12; letter-spacing: -0.02em; color: var(--preto); }
+  .textos .quando { margin: 0 0 18px; font-weight: 700; font-size: 46px; line-height: 1; letter-spacing: -0.02em; color: var(--acento); }
+  .textos .youtube {
+    display: inline-block; margin: 0 0 10px; padding: 9px 16px; background: var(--preto); color: var(--branco);
+    font-weight: 700; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .textos .link { margin: 0; font-size: 12px; color: var(--cinza); }
+  .papel { position: absolute; }
+  .convite-cena.arte { position: absolute; inset: 0; max-width: none; aspect-ratio: auto; margin: 0; }
+</style>
+</head>
+<body>
+<div class="quadro">
+  <div class="textos">
+    <span class="post-header__cat">Banca de TCC · Jornalismo UFPR</span>
+    <h1>A banca será<br>transmitida<br>ao vivo</h1>
+    <p class="quando">09/12 · 19hrs</p>
+    <p class="youtube">▶ Assista no YouTube</p>
+    <p class="link">youtube.com/live/EXg7SokHwO8</p>
+  </div>
+
+  <img class="papel" src="papel1.png" style="left:452px; top:70px; width:62px">
+  <img class="papel" src="papel2.png" style="left:24px; top:300px; width:30px">
+  <img class="papel" src="papel5.png" style="left:482px; top:380px; width:40px">
+  <img class="papel" src="papel3.png" style="left:14px; top:820px; width:62px">
+  <img class="papel" src="papel4.png" style="left:290px; top:880px; width:62px">
+
+  <figure class="convite-cena arte">
+    <div class="convite-cena__tela" data-r="-1.2" style="left:112px; top:498px; width:290px">
+      <img src="/assets/img/convite-tcc/tela.webp" alt="">
+      <p class="convite-cena__titulo"><span>Como sustentar um jornalismo de qualidade: financiamento do jornalismo nativo digital independente no Paraná</span></p>
+    </div>
+    <div class="convite-cena__luz"></div>
+    <img class="convite-cena__projetor" data-r="2" src="/assets/img/convite-tcc/projetor.webp" alt="" style="left:22px; top:548px; bottom:auto; width:74px; min-width:0">
+    <img class="convite-cena__giovani" data-r="1" src="/assets/img/convite-tcc/giovani.webp" alt="" style="left:358px; top:520px; right:auto; bottom:auto; width:158px">
+  </figure>
+</div>
+<script src="arte.js"></script>
+</body>
+</html>

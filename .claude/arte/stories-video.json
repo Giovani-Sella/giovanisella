@@ -1,0 +1,5 @@
+{"tamanho": [1080, 1920], "escala": 2, "duracao": 10,
+ "caixas": {"tela": [100, 478, 320], "projetor": [12, 534, 80], "giovani": [352, 512, 170]},
+ "largura_cena": 520, "papel_altura": 0.62,
+ "papel_x": {"esq": -120, "dir": 120}, "papel_y": {"esq": 40, "dir": 760},
+ "quedas": [[0.3, "esq"], [4.2, "dir"]], "semente": 1209}

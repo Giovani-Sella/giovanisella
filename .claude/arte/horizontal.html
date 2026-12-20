@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="site.css">
+<style>
+  html, body { margin: 0; width: 1200px; height: 800px; overflow: hidden; background: var(--branco); }
+  .quadro { position: relative; width: 1200px; height: 800px; }
+  /* Área segura para texto: y 90–710 (pré-visualização larga do WhatsApp corta topo e base)
+     e x 200–1000 (miniatura quadrada corta as laterais). */
+  .cabecalho { position: absolute; left: 257px; top: 96px; width: 720px; }
+  .cabecalho .post-header__titulo { font-size: 30px; margin-bottom: 12px; }
+  .papel { position: absolute; }
+  .convite-cena.arte { position: absolute; inset: 0; max-width: none; aspect-ratio: auto; margin: 0; }
+  .quando {
+    position: absolute; left: 257px; top: 630px; margin: 0;
+    font-family: var(--fonte); font-weight: 700; color: var(--acento);
+    font-size: 62px; line-height: 1; letter-spacing: -0.02em;
+  }
+</style>
+</head>
+<body>
+<div class="quadro">
+  <div class="cabecalho">
+    <span class="post-header__cat" data-camada="categoria">Banca de TCC · Jornalismo UFPR</span>
+    <h1 class="post-header__titulo" data-camada="titulo">Você está sendo convidado para assistir a minha banca de TCC</h1>
+    <div class="post-header__meta" data-camada="autor"><span>Por <strong>Giovani Sella</strong></span></div>
+  </div>
+
+  <img class="papel" data-camada="papel1" src="papel1.png" style="left:120px; top:150px; width:76px">
+  <img class="papel" data-camada="papel2" src="papel2.png" style="left:1050px; top:150px; width:34px">
+  <img class="papel" data-camada="papel3" src="papel3.png" style="left:110px; top:470px; width:73px">
+  <img class="papel" data-camada="papel4" src="papel4.png" style="left:60px; top:640px; width:78px">
+  <img class="papel" data-camada="papel5" src="papel5.png" style="left:1118px; top:420px; width:57px">
+
+  <figure class="convite-cena arte">
+    <div class="convite-cena__tela" data-camada="tela" data-r="-1.2" style="left:392px; top:248px; width:390px">
+      <img src="/assets/img/convite-tcc/tela.webp" alt="">
+      <p class="convite-cena__titulo" data-camada="titulo-tela"><span>Como sustentar um jornalismo de qualidade: financiamento do jornalismo nativo digital independente no Paraná</span></p>
+    </div>
+    <div class="convite-cena__luz" data-camada="luz"></div>
+    <img class="convite-cena__projetor" data-camada="projetor" data-r="2" src="/assets/img/convite-tcc/projetor.webp" alt="" style="left:168px; top:300px; bottom:auto; width:100px; min-width:0">
+    <img class="convite-cena__giovani" data-camada="giovani" data-r="1" src="/assets/img/convite-tcc/giovani.webp" alt="" style="left:800px; top:236px; right:auto; bottom:auto; width:242px">
+  </figure>
+
+  <h2 class="quando" data-camada="data">09/12 · 19hrs</h2>
+</div>
+<script src="arte.js"></script>
+</body>
+</html>
