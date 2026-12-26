@@ -13,3 +13,10 @@ Thumbs.db
 # Fotos originais em alta resolução (não usadas no site; reduzir antes de publicar)
 assets/img/img comercial/
 assets/img/posts/
+
+# Perfis de navegador (Brave, Chrome, Chromium etc.) gerados por automação ou uso local.
+# Contêm cookies, senhas e dados de sessão — nunca devem ir para o Git.
+**/perfil/
+
+# Configurações locais do Claude Code (podem conter caminhos e preferências pessoais do computador).
+.claude/settings.local.json
